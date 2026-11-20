@@ -42,6 +42,10 @@ entry/src/main/ets/
 
 架构约定、依赖方向、新增功能步骤详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
+## 工作交接
+
+项目现状、决策记录、待办路线图、已知技术债，统一维护在 [docs/HANDOVER.md](docs/HANDOVER.md)。接手工作或规划新版本前先读它；完成一个版本后记得同步更新该文档。
+
 ## 版本与更新日志
 
 - 版本号 `v主.次.修订`，git tag 与 `AppScope/app.json5` 的 `versionName` 保持同步

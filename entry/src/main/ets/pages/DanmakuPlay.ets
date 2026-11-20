@@ -1,0 +1,130 @@
+/**
+ * 全屏弹幕播放页
+ * 1. 接收编辑页传入的弹幕配置，全屏黑底展示；
+ * 2. 播放期间保持屏幕常亮，按配置切换横竖屏；
+ * 3. 轻触屏幕任意位置返回编辑页。
+ */
+import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { DanmakuSettings } from '../common/DanmakuSettings';
+import { DanmakuView } from '../components/DanmakuView';
+
+const DOMAIN: number = 0x0001;
+const LOG_TAG: string = 'DanmakuPlay';
+const HINT_DURATION_MS: number = 3000;
+
+@Component
+export struct DanmakuPlay {
+  /** 播放配置，由编辑页经路由参数传入 */
+  @State cfg: DanmakuSettings = new DanmakuSettings();
+  /** 底部操作提示可见性，数秒后自动隐藏 */
+  @State hintVisible: boolean = true;
+
+  private navPathStack: NavPathStack = new NavPathStack();
+  private hintTimerId: number = -1;
+
+  aboutToDisappear(): void {
+    if (this.hintTimerId !== -1) {
+      clearTimeout(this.hintTimerId);
+      this.hintTimerId = -1;
+    }
+    this.restoreWindowSettings();
+  }
+
+  /** 播放文案：空文本时显示占位提示 */
+  displayText(): string {
+    return this.cfg.text === '' ? '请输入弹幕内容' : this.cfg.text;
+  }
+
+  /** 播放期间保持屏幕常亮，按配置切换横竖屏 */
+  async applyWindowSettings(): Promise<void> {
+    const hostCtx = this.getUIContext().getHostContext();
+    if (hostCtx === null || hostCtx === undefined) {
+      return;
+    }
+    try {
+      const win: window.Window = await window.getLastWindow(hostCtx);
+      await win.setWindowKeepScreenOn(true);
+      await win.setPreferredOrientation(
+        this.cfg.landscapeOn ? window.Orientation.LANDSCAPE : window.Orientation.UNSPECIFIED
+      );
+    } catch (err) {
+      const e = err as BusinessError;
+      hilog.warn(DOMAIN, LOG_TAG, 'apply window settings failed: %{public}s', e.message);
+    }
+  }
+
+  /** 退出播放时恢复屏幕常亮与窗口方向 */
+  async restoreWindowSettings(): Promise<void> {
+    const hostCtx = this.getUIContext().getHostContext();
+    if (hostCtx === null || hostCtx === undefined) {
+      return;
+    }
+    try {
+      const win: window.Window = await window.getLastWindow(hostCtx);
+      await win.setWindowKeepScreenOn(false);
+      await win.setPreferredOrientation(window.Orientation.UNSPECIFIED);
+    } catch (err) {
+      const e = err as BusinessError;
+      hilog.warn(DOMAIN, LOG_TAG, 'restore window settings failed: %{public}s', e.message);
+    }
+  }
+
+  build() {
+    NavDestination() {
+      Stack() {
+        DanmakuView({
+          dmText: this.displayText(),
+          dmFontSize: this.cfg.fontSizeVp,
+          dmFontWeight: this.cfg.fontWeightNum,
+          dmColor: this.cfg.colorHex,
+          dmSpeed: this.cfg.speedVal,
+          dmDirection: this.cfg.direction,
+          dmRainbow: this.cfg.rainbowOn,
+          dmGlow: this.cfg.glowOn
+        })
+
+        if (this.hintVisible) {
+          Column() {
+            Text('轻触屏幕返回')
+              .fontSize(12)
+              .fontColor('#666666')
+          }
+          .width('100%')
+          .height('100%')
+          .justifyContent(FlexAlign.End)
+          .alignItems(HorizontalAlign.Center)
+          .padding({ bottom: 16 })
+        }
+      }
+      .width('100%')
+      .height('100%')
+    }
+    .hideTitleBar(true)
+    .backgroundColor('#000000')
+    .onReady((ctx: NavDestinationContext) => {
+      this.navPathStack = ctx.pathStack;
+      const raw = ctx.pathInfo.param as DanmakuSettings;
+      if (raw !== null && raw !== undefined) {
+        this.cfg = raw;
+      }
+      this.applyWindowSettings();
+      this.hintTimerId = setTimeout(() => {
+        this.hintVisible = false;
+      }, HINT_DURATION_MS);
+    })
+    .onClick(() => {
+      // 轻触屏幕任意位置返回编辑页
+      this.navPathStack.pop();
+    })
+  }
+}
+
+/**
+ * 路由表构建函数：对应 router_map.json 中 playDanmaku 路由
+ */
+@Builder
+export function playDanmakuBuilder(): void {
+  DanmakuPlay()
+}

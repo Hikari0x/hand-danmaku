@@ -1,9 +1,9 @@
 {
   "routerMap": [
     {
-      "name": "playDanmaku",
-      "buildFunction": "playDanmakuBuilder",
-      "pageSourceFile": "src/main/ets/pages/DanmakuPlay.ets"
+      "name": "danmaku_play",
+      "buildFunction": "danmakuPlayBuilder",
+      "pageSourceFile": "src/main/ets/features/danmaku/pages/DanmakuPlay.ets"
     }
   ]
 }

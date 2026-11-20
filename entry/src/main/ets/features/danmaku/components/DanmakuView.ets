@@ -3,35 +3,35 @@
  * Marquee 不支持 textShadow 阴影，故使用 Text + translate + 定时器实现自定义滚动，
  * 支持字号/字重/颜色/速度/方向/彩虹色/发光效果全部设置实时生效。
  */
-import { DIR_LEFT, DIR_RIGHT, DIR_STATIC } from '../common/DanmakuSettings';
+import { DIR_LEFT, DIR_RIGHT, DIR_STATIC } from '../model/DanmakuSettings';
 
 const TICK_MS: number = 16;
 const SPEED_FACTOR: number = 0.5;
 const RAINBOW_STEP: number = 3;
 
-@Component
+@ComponentV2
 export struct DanmakuView {
   /** 弹幕文本 */
-  @Prop dmText: string = '';
+  @Param dmText: string = '';
   /** 字号（fp） */
-  @Prop dmFontSize: number = 48;
+  @Param dmFontSize: number = 48;
   /** 字体粗细（100-900） */
-  @Prop dmFontWeight: number = 700;
+  @Param dmFontWeight: number = 700;
   /** 文字颜色（十六进制） */
-  @Prop dmColor: string = '#FFFFFF';
+  @Param dmColor: string = '#FFFFFF';
   /** 滚动速度档位（1-10） */
-  @Prop dmSpeed: number = 4;
+  @Param dmSpeed: number = 4;
   /** 滚动方向 */
-  @Prop dmDirection: string = DIR_LEFT;
+  @Param dmDirection: string = DIR_LEFT;
   /** 彩虹色开关 */
-  @Prop dmRainbow: boolean = false;
+  @Param dmRainbow: boolean = false;
   /** 发光效果开关 */
-  @Prop dmGlow: boolean = true;
+  @Param dmGlow: boolean = true;
 
   /** 当前水平偏移（vp），初始大数等待布局测量完成后初始化 */
-  @State scrollOffsetX: number = 100000;
+  @Local scrollOffsetX: number = 100000;
   /** 彩虹色当前色相（0-360） */
-  @State rainbowHue: number = 0;
+  @Local rainbowHue: number = 0;
 
   private timerId: number = -1;
   private scrollStarted: boolean = false;

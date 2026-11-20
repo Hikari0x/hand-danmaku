@@ -1,25 +1,25 @@
 /**
- * 全屏弹幕播放页
+ * 全屏弹幕播放页（路由：danmaku_play）
  * 1. 接收编辑页传入的弹幕配置，全屏黑底展示；
  * 2. 播放期间保持屏幕常亮，按配置切换横竖屏；
  * 3. 轻触屏幕任意位置返回编辑页。
  */
 import { window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
-import { DanmakuSettings } from '../common/DanmakuSettings';
+import { Logger } from '../../../core/log/Logger';
+import { AppTheme } from '../../../core/theme/AppTheme';
 import { DanmakuView } from '../components/DanmakuView';
+import { DanmakuSettings } from '../model/DanmakuSettings';
 
-const DOMAIN: number = 0x0001;
 const LOG_TAG: string = 'DanmakuPlay';
 const HINT_DURATION_MS: number = 3000;
 
-@Component
+@ComponentV2
 export struct DanmakuPlay {
   /** 播放配置，由编辑页经路由参数传入 */
-  @State cfg: DanmakuSettings = new DanmakuSettings();
+  @Local cfg: DanmakuSettings = new DanmakuSettings();
   /** 底部操作提示可见性，数秒后自动隐藏 */
-  @State hintVisible: boolean = true;
+  @Local hintVisible: boolean = true;
 
   private navPathStack: NavPathStack = new NavPathStack();
   private hintTimerId: number = -1;
@@ -51,7 +51,7 @@ export struct DanmakuPlay {
       );
     } catch (err) {
       const e = err as BusinessError;
-      hilog.warn(DOMAIN, LOG_TAG, 'apply window settings failed: %{public}s', e.message);
+      Logger.warn(LOG_TAG, `apply window settings failed: ${e.message}`);
     }
   }
 
@@ -67,7 +67,7 @@ export struct DanmakuPlay {
       await win.setPreferredOrientation(window.Orientation.UNSPECIFIED);
     } catch (err) {
       const e = err as BusinessError;
-      hilog.warn(DOMAIN, LOG_TAG, 'restore window settings failed: %{public}s', e.message);
+      Logger.warn(LOG_TAG, `restore window settings failed: ${e.message}`);
     }
   }
 
@@ -89,7 +89,7 @@ export struct DanmakuPlay {
           Column() {
             Text('轻触屏幕返回')
               .fontSize(12)
-              .fontColor('#666666')
+              .fontColor(AppTheme.textHint)
           }
           .width('100%')
           .height('100%')
@@ -102,7 +102,7 @@ export struct DanmakuPlay {
       .height('100%')
     }
     .hideTitleBar(true)
-    .backgroundColor('#000000')
+    .backgroundColor(AppTheme.previewBg)
     .onReady((ctx: NavDestinationContext) => {
       this.navPathStack = ctx.pathStack;
       const raw = ctx.pathInfo.param as DanmakuSettings;
@@ -122,9 +122,9 @@ export struct DanmakuPlay {
 }
 
 /**
- * 路由表构建函数：对应 router_map.json 中 playDanmaku 路由
+ * 路由表构建函数：对应 router_map.json 中 danmaku_play 路由
  */
 @Builder
-export function playDanmakuBuilder(): void {
+export function danmakuPlayBuilder(): void {
   DanmakuPlay()
 }

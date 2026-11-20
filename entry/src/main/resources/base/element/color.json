@@ -3,6 +3,54 @@
     {
       "name": "start_window_background",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "bg_page",
+      "value": "#111111"
+    },
+    {
+      "name": "bg_card",
+      "value": "#1E1E1E"
+    },
+    {
+      "name": "bg_input",
+      "value": "#2A2A2A"
+    },
+    {
+      "name": "bg_preview",
+      "value": "#000000"
+    },
+    {
+      "name": "primary",
+      "value": "#3D5AFE"
+    },
+    {
+      "name": "text_primary",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#999999"
+    },
+    {
+      "name": "text_label",
+      "value": "#CCCCCC"
+    },
+    {
+      "name": "text_placeholder",
+      "value": "#888888"
+    },
+    {
+      "name": "text_hint",
+      "value": "#666666"
+    },
+    {
+      "name": "border_default",
+      "value": "#555555"
+    },
+    {
+      "name": "track_inactive",
+      "value": "#333333"
     }
   ]
 }

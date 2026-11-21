@@ -1,4 +1,4 @@
-# 根级通用忽略规则（HarmonyOS 专用规则在 mobile/.gitignore）
+# 根级通用忽略规则（HarmonyOS 专用规则在 harmony/.gitignore）
 .DS_Store
 **/.DS_Store
 node_modules/

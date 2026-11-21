@@ -1,6 +1,6 @@
 # 更新日志
 
-本项目版本号两段式 `v1.x`（`x` 从 0 递增，上限 999，无修订号），git tag 与 `mobile/AppScope/app.json5` 的 `versionName` 同步。每个版本一节，新版本在上。
+本项目版本号两段式 `v1.x`（`x` 从 0 递增，上限 999，无修订号），git tag 与 `harmony/AppScope/app.json5` 的 `versionName` 同步。每个版本一节，新版本在上。
 历史 tag `v1.0.0` / `v1.1.0` 即下文 `1.0` / `1.1`；自 `1.2` 起 tag 使用两段式（如 `v1.2`）。
 
 ## [1.4] - 2026-11-21

@@ -1,6 +1,6 @@
 # 工作交接文档
 
-> 最后更新：2026-11-21 · 对应版本：v1.4（tag 与 `mobile/AppScope/app.json5` versionName 同步）
+> 最后更新：2026-11-21 · 对应版本：v1.4（tag 与 `harmony/AppScope/app.json5` versionName 同步）
 
 ## 1. 项目概况
 
@@ -9,7 +9,7 @@
 - **是什么**：HarmonyOS（ArkTS / ArkUI）手持弹幕应用。
 - **项目名**：hand-danmaku（原 HarmonyAi，2026-11-21 更名，仓库简介同步改写）
 - **仓库**：https://cnb.cool/Hikari0x/hand-danmaku（remote 名 `cnb`，main 分支；平台更名后若本地推送失败，执行 `git remote set-url cnb https://cnb.cool/Hikari0x/hand-danmaku.git`）
-- **仓库结构**：monorepo（参考 mark-reading 布局）——`mobile/`（HarmonyOS 工程，唯一实际开发端）、`web/` 与 `server/`（预留空壳，仅定位说明）、`docs/`（architecture.md）、根级 README / CHANGELOG / HANDOVER / .gitignore
+- **仓库结构**：monorepo（参考 mark-reading 布局）——`harmony/`（HarmonyOS 工程，唯一实际开发端）、`web/` 与 `server/`（预留空壳，仅定位说明）、`docs/`（architecture.md）、根级 README / CHANGELOG / HANDOVER / .gitignore
 - **当前状态**：v1.4（弹幕库 + 场景模板 + RDB 数据层）已完成并构建通过、已提交发版。下一步从 §5 的 v1.5 开始。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
 - **工作方式**：练习项目，常用"AI 生成一遍 + 手写一遍"的方式写重复页面；重复练手代码放 `features/practice_xxx/`，遵守架构约定，废弃整目录删除。
 
@@ -22,10 +22,10 @@
 
 ## 3. 当前架构快照
 
-monorepo 根 → `mobile/`（HarmonyOS 工程，DevEco Studio 打开 `mobile/`）：
+monorepo 根 → `harmony/`（HarmonyOS 工程，DevEco Studio 打开 `harmony/`）：
 
 ```
-mobile/entry/src/main/ets/
+harmony/entry/src/main/ets/
 ├── core/                  # 基础设施（禁止 import features）
 │   ├── log/Logger.ets
 │   ├── theme/AppTheme.ets # 主题 Token，颜色在 resources color.json（base/dark）
@@ -46,7 +46,7 @@ mobile/entry/src/main/ets/
 | 决策 | 理由 |
 |---|---|
 | 项目更名 HarmonyAi → hand-danmaku | 两单词表达"手持弹幕"，小写连字符格式，符合仓库命名规范 |
-| monorepo：mobile / web / server / docs + 根级三文档 | 参考 mark-reading 布局统一；web/server 为分享与云同步预留，当前空壳不排期 |
+| monorepo：harmony / web / server / docs + 根级三文档 | 参考 mark-reading 布局统一；web/server 为分享与云同步预留，当前空壳不排期 |
 | core / features 单模块内分层，暂不拆 HAR | 项目规模小，拆多模块收益 < 维护成本；触发条件见 architecture.md 演进备忘 |
 | 状态管理统一 V2（@ComponentV2/@Local/@Param/@Event） | 避免 V1/V2 混用观察失效；新页面一律 V2 |
 | 路由命名空间 `danmaku_play` | 多 feature 并存时路由名不冲突 |
@@ -59,17 +59,18 @@ mobile/entry/src/main/ets/
 | 弹幕库落 RDB、当前配置保留 preferences（v1.4） | 库记录需列表查询/排序/版本化迁移，关系型强项；编辑草稿是单键值语义，preferences 天然匹配 |
 | 弹幕库配置列存 JSON 文本（v1.4） | 后续加配置字段不动表结构，parse 逐字段白名单校验防脏数据 |
 | 库页选配置走 `pop(result)` + `onPop` 回调（v1.4） | 配置对象随路由栈回传，不引入全局状态；模板与库记录同一通道 |
+| 移动端目录 `mobile/` → `harmony/`（2026-11-21） | 目录名与端技术栈对齐（harmony 即 HarmonyOS 端），消除"mobile"语义模糊；`git mv` 保留历史 |
 
 ## 4. 开发与发布流程
 
 ```bash
-cd mobile                                   # 所有构建命令在 mobile/ 下执行
+cd harmony                                   # 所有构建命令在 harmony/ 下执行
 devecocli check arkts <改动的 .ets 文件>    # 提交前静态检查
 devecocli build                             # 构建
 devecocli run --skip-build                  # 运行到设备/模拟器
 ```
 
-发版五步：根目录 `CHANGELOG.md` 追加条目 → `mobile/AppScope/app.json5` 改 versionName/versionCode → `devecocli build` 验证 → `git commit` → `git push cnb main --tags`（tag 两段式 `v1.x`，`x` 顺延、上限 999）。
+发版五步：根目录 `CHANGELOG.md` 追加条目 → `harmony/AppScope/app.json5` 改 versionName/versionCode → `devecocli build` 验证 → `git commit` → `git push cnb main --tags`（tag 两段式 `v1.x`，`x` 顺延、上限 999）。
 
 ## 5. 待办与路线图（下一步工作从这里开始）
 

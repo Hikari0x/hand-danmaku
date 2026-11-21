@@ -1,6 +1,6 @@
 # 架构约定
 
-> 工程位于 monorepo 的 `mobile/` 目录（DevEco Studio 打开 `mobile/`，构建命令均在 `mobile/` 下执行）。本文路径除注明外均相对 `mobile/entry/src/main/ets/`。
+> 工程位于 monorepo 的 `harmony/` 目录（DevEco Studio 打开 `harmony/`，构建命令均在 `harmony/` 下执行）。本文路径除注明外均相对 `harmony/entry/src/main/ets/`。
 
 ## 分层与依赖方向
 
@@ -69,7 +69,7 @@ features/<name>/
 1. 建 `features/<name>/`，按 model → data → components → pages 顺序补文件
 2. 页面写 `@ComponentV2`；颜色/圆角用 `AppTheme`，日志用 `Logger`，选项/按钮/设置行直接用 `core/ui`
 3. 路由名 `<name>_<page>`，登记 `router_map.json`，页面根节点 `NavDestination`
-4. `cd mobile` 后跑 `devecocli check arkts <改动文件>` → `devecocli build`
+4. `cd harmony` 后跑 `devecocli check arkts <改动文件>` → `devecocli build`
 5. 根目录 `CHANGELOG.md` 追加条目，提交并打 tag（两段式 `v1.x`）
 
 ## 架构演进备忘（附属主线，按触发条件自然发生，不单独排期）

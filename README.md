@@ -9,14 +9,14 @@ HarmonyOS（ArkTS / ArkUI）手持弹幕应用：手机上编辑一条弹幕配�
 
 ```
 HarmonyAi/
-├── mobile/       # 移动端：HarmonyOS 工程（当前唯一实际开发端）
+├── harmony/       # 移动端：HarmonyOS 工程（当前唯一实际开发端）
 ├── web/          # Web 端（预留空壳，仅定位说明 README）
 ├── server/       # 服务端（预留空壳，仅定位说明 README）
 ├── docs/         # 文档（architecture.md 架构说明）
 ├── README.md     # 项目说明
 ├── CHANGELOG.md  # 版本变更记录
 ├── HANDOVER.md   # 工作交接（现状、决策、路线图、技术债）
-└── .gitignore    # 根级忽略规则（HarmonyOS 专用规则在 mobile/.gitignore）
+└── .gitignore    # 根级忽略规则（HarmonyOS 专用规则在 harmony/.gitignore）
 ```
 
 ## 移动端功能总览
@@ -32,18 +32,18 @@ HarmonyAi/
 ## 快速开始（移动端）
 
 ```bash
-cd mobile
+cd harmony
 devecocli build                    # 构建
 devecocli run --skip-build         # 运行到已连接的设备/模拟器
 devecocli check arkts <files...>   # ArkTS 静态检查（提交前建议跑）
 ```
 
-或在 DevEco Studio 中打开 `mobile/` 目录运行。
+或在 DevEco Studio 中打开 `harmony/` 目录运行。
 
 ## 移动端目录结构
 
 ```
-mobile/entry/src/main/ets/
+harmony/entry/src/main/ets/
 ├── core/                       # 基础设施层（与业务无关，禁止 import features）
 │   ├── log/Logger.ets          # 统一日志封装（禁止直接用 hilog）
 │   ├── theme/AppTheme.ets      # 主题 Token（颜色/圆角，禁止硬编码色值）
@@ -73,9 +73,9 @@ mobile/entry/src/main/ets/
 
 ## 版本约定
 
-- 版本号两段式 `v1.x`：`x` 从 0 递增，**上限 999**，无修订号；git tag 与 `mobile/AppScope/app.json5` 的 `versionName` 保持同步
+- 版本号两段式 `v1.x`：`x` 从 0 递增，**上限 999**，无修订号；git tag 与 `harmony/AppScope/app.json5` 的 `versionName` 保持同步
 - 每次发版在 [CHANGELOG.md](CHANGELOG.md) 顶部追加一节，git 打对应 tag（如 `v1.2`）
 
 ## 练手约定
 
-用 AI 生成一遍、再手写一遍的重复页面，统一放 `mobile/entry/src/main/ets/features/practice_xxx/` 下。练手页面也必须遵守架构约定（用 core 组件、走主题 Token）；废弃的练手 feature 整目录删除即可，不影响其他模块。
+用 AI 生成一遍、再手写一遍的重复页面，统一放 `harmony/entry/src/main/ets/features/practice_xxx/` 下。练手页面也必须遵守架构约定（用 core 组件、走主题 Token）；废弃的练手 feature 整目录删除即可，不影响其他模块。

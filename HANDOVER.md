@@ -1,6 +1,6 @@
 # 工作交接文档
 
-> 最后更新：2026-11-21 · 对应版本：v1.2（tag 与 `mobile/AppScope/app.json5` versionName 同步）
+> 最后更新：2026-11-21 · 对应版本：v1.3（tag 与 `mobile/AppScope/app.json5` versionName 同步）
 
 ## 1. 项目概况
 
@@ -10,7 +10,7 @@
 - **项目名**：hand-danmaku（原 HarmonyAi，2026-11-21 更名，仓库简介同步改写）
 - **仓库**：https://cnb.cool/Hikari0x/hand-danmaku（remote 名 `cnb`，main 分支；平台更名后若本地推送失败，执行 `git remote set-url cnb https://cnb.cool/Hikari0x/hand-danmaku.git`）
 - **仓库结构**：monorepo（参考 mark-reading 布局）——`mobile/`（HarmonyOS 工程，唯一实际开发端）、`web/` 与 `server/`（预留空壳，仅定位说明）、`docs/`（architecture.md）、根级 README / CHANGELOG / HANDOVER / .gitignore
-- **当前状态**：v1.2 的全部改动已完成并通过构建验证，但**尚未 commit、尚未打 tag**（工作区约 50 条变更：monorepo 全量迁移 + 文档重写 + 版本号调整）。下次接手第一件事见 §5 开头。功能为"单条弹幕编辑 → 全屏播放"，**尚处于 Demo 水平，未到"能用"级别**（差距见 §5 路线图）。
+- **当前状态**：v1.3（显示引擎补全：四向滚动 + 字体样式 + 特效体系）已完成并构建通过、已提交发版。功能为"单条弹幕编辑 → 全屏播放"，**尚处于 Demo 水平，未到"能用"级别**（差距见 §5 路线图）。下一步从 §5 的 v1.4 开始。
 - **工作方式**：练习项目，常用"AI 生成一遍 + 手写一遍"的方式写重复页面；重复练手代码放 `features/practice_xxx/`，遵守架构约定，废弃整目录删除。
 
 ## 2. 必读文档（按顺序）
@@ -51,6 +51,8 @@ mobile/entry/src/main/ets/
 | 颜色全部走 AppTheme + color.json（base/dark 同值） | 深色即设计稿；补浅色只需改 base/element/color.json |
 | SettingRow 用 @Param `rowMarginTop` 而非外链 .margin() | 尾随闭包后链式属性解析器不支持（v1.1 实测） |
 | 版本号两段式 `v1.x`（上限 999，无修订号） | 用户约定；历史三段式 tag v1.0.0 / v1.1.0 对应 1.0 / 1.1 |
+| 描边用 textShadow 8 向硬阴影实现（v1.3） | 不引入双层 Text 叠加或 Drawing 重构，单组件内完成；`radius:0` 硬阴影即描边效果 |
+| 特效单选 `effectVal`（v1.3）取代 glowOn 布尔 | 发光/描边/闪烁互斥单选语义清晰；旧偏好 key `glow` 弃用，回退默认发光 |
 
 ## 4. 开发与发布流程
 
@@ -65,24 +67,20 @@ devecocli run --skip-build                  # 运行到设备/模拟器
 
 ## 5. 待办与路线图（下一步工作从这里开始）
 
-**⚠ 下次开工第一步（v1.2 收尾发版）**：上轮已完成 monorepo 迁移并构建通过，但未提交。步骤：`git status` 复查 → `cd mobile && devecocli build` 复验 → 根目录 `git add -A && git commit`（建议信息：`refactor: monorepo 结构统一 + 版本规范两段式 (v1.2)`）→ `git tag v1.2` → `git push cnb main --tags`。完成后从下方 v1.3 开始。
-
-**离"能用"的三个核心差距**：① 只能存一条配置 ② 亮处看不清（无描边/底色/亮度控制）③ 无模板与分享、缺乏留存点。
+**离"能用"的三个核心差距**：① 只能存一条配置 ② 亮处可读性已部分解决（v1.3 描边特效，底色块/亮度控制未做）③ 无模板与分享、缺乏留存点。
 
 ```
-v1.3  显示引擎补全（建议下一步，纯 features/danmaku 内升级）
-      - 文字描边：Text 不支持描边，需叠双层 Text 或改 Drawing(displaySync+Canvas) 重构 DanmakuView
-      - 底色块/半透明底：model 加 bgEnabled/bgOpacity
-      - 动画扩展：跳动/闪烁/呼吸（@ohos.curves + animateTo），动画枚举入 model
-      - 播放时亮度拉满：window.setWindowScreenBrightness，退出恢复
-      ⚠ 描边涉及 DanmakuView 渲染方式重构，越晚做迁移成本越高，优先排期
-
 v1.4  弹幕库 + 场景模板 + RDB 迁移（数据层换血，Repository 对外接口不变）
       - 历史/收藏/预设模板 CRUD；preferences → RelationalStore 版本化迁移
       - 云同步服务可落 server/（当前预留空壳）
 
 v1.5  分享/导入 + 桌面卡片（口令/二维码导入，FormExtensionAbility 卡片）
       - 分享落地页可落 web/（当前预留空壳）
+
+v1.5+ 显示引擎增量（v1.3 未覆盖部分，随需排期）
+      - 底色块/半透明底：model 加 bgEnabled/bgOpacity
+      - 动画扩展：跳动/呼吸（@ohos.curves + animateTo），闪烁已在 v1.3 落地
+      - 播放时亮度拉满：window.setWindowScreenBrightness，退出恢复
 
 v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，DistributedKVStore；deviceTypes 加 tablet）
 ```
@@ -104,3 +102,4 @@ v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，Dist
 | v1.0（原 v1.0.0） | 手持弹幕初始版本（编辑页 + 播放页 + preferences 持久化） |
 | v1.1（原 v1.1.0） | 企业级分层改造：core/features 分层、主题 Token、通用组件、Repository、V2 状态、路由命名空间、三份文档 |
 | v1.2 | monorepo 结构统一（mobile / web / server / docs + 根级三文档）；版本号改两段式 v1.x（上限 999）；确定产品主线方向 |
+| v1.3 | 显示引擎补全：滚动方向扩至四向+静止（横竖屏均可滚动、方向可切换）、字体样式（斜体/窄体/等宽）、特效体系（发光/描边/闪烁，`effectVal` 单选取代 glowOn） |

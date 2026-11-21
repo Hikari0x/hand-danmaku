@@ -2,10 +2,11 @@
  * 手持弹幕编辑页（应用首页内容）
  * 1. 顶部弹幕滚动实时预览；
  * 2. 弹幕内容输入（最多 30 字）；
- * 3. 显示设置：字号、字重、滚动方向、速度、颜色（含彩虹色）、发光、横屏播放；
+ * 3. 显示设置：字号、字重、字体样式、滚动方向（横/纵四向 + 静止）、速度、颜色（含彩虹色）、特效、横屏播放；
  * 4. 底部“显示弹幕”按钮，携带配置进入全屏播放页；
  * 5. 配置经 DanmakuRepository 持久化，下次启动自动恢复。
  */
+import { LengthMetrics } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Logger } from '../../../core/log/Logger';
 import { AppTheme } from '../../../core/theme/AppTheme';
@@ -15,7 +16,23 @@ import { PrimaryButton } from '../../../core/ui/PrimaryButton';
 import { SettingRow } from '../../../core/ui/SettingRow';
 import { DanmakuView } from '../components/DanmakuView';
 import { DanmakuRepository } from '../data/DanmakuRepository';
-import { DANMAKU_PRESET_COLORS, DIR_LEFT, DIR_RIGHT, DIR_STATIC, DanmakuSettings } from '../model/DanmakuSettings';
+import {
+  DANMAKU_PRESET_COLORS,
+  DIR_DOWN,
+  DIR_LEFT,
+  DIR_RIGHT,
+  DIR_STATIC,
+  DIR_UP,
+  EFFECT_BLINK,
+  EFFECT_GLOW,
+  EFFECT_NONE,
+  EFFECT_OUTLINE,
+  FONT_STYLE_CONDENSED,
+  FONT_STYLE_ITALIC,
+  FONT_STYLE_MONO,
+  FONT_STYLE_NORMAL,
+  DanmakuSettings
+} from '../model/DanmakuSettings';
 
 const LOG_TAG: string = 'DanmakuEdit';
 
@@ -27,6 +44,8 @@ export struct DanmakuEdit {
   @Local fontSizeVal: number = 48;
   /** 字重：300 细 / 400 常规 / 700 粗 */
   @Local fontWeightVal: number = 700;
+  /** 字体样式：常规 / 斜体 / 窄体 / 等宽 */
+  @Local fontStyleVal: string = FONT_STYLE_NORMAL;
   /** 滚动速度档位（1-10） */
   @Local speedVal: number = 4;
   /** 滚动方向 */
@@ -35,8 +54,8 @@ export struct DanmakuEdit {
   @Local colorVal: string = '#FFFFFF';
   /** 彩虹色开关 */
   @Local rainbowOn: boolean = false;
-  /** 发光效果开关 */
-  @Local glowOn: boolean = true;
+  /** 显示特效：无 / 发光 / 描边 / 闪烁 */
+  @Local effectVal: string = EFFECT_GLOW;
   /** 横屏播放开关 */
   @Local landscapeOn: boolean = false;
 
@@ -55,11 +74,12 @@ export struct DanmakuEdit {
     this.textContent = saved.text;
     this.fontSizeVal = saved.fontSizeVp;
     this.fontWeightVal = saved.fontWeightNum;
+    this.fontStyleVal = saved.fontStyleVal;
     this.speedVal = saved.speedVal;
     this.directionVal = saved.direction;
     this.colorVal = saved.colorHex;
     this.rainbowOn = saved.rainbowOn;
-    this.glowOn = saved.glowOn;
+    this.effectVal = saved.effectVal;
     this.landscapeOn = saved.landscapeOn;
   }
 
@@ -74,11 +94,12 @@ export struct DanmakuEdit {
     cfg.text = this.textContent;
     cfg.fontSizeVp = this.fontSizeVal;
     cfg.fontWeightNum = this.fontWeightVal;
+    cfg.fontStyleVal = this.fontStyleVal;
     cfg.speedVal = this.speedVal;
     cfg.direction = this.directionVal;
     cfg.colorHex = this.colorVal;
     cfg.rainbowOn = this.rainbowOn;
-    cfg.glowOn = this.glowOn;
+    cfg.effectVal = this.effectVal;
     cfg.landscapeOn = this.landscapeOn;
     return cfg;
   }
@@ -111,11 +132,12 @@ export struct DanmakuEdit {
           dmText: this.displayText(),
           dmFontSize: this.fontSizeVal,
           dmFontWeight: this.fontWeightVal,
+          dmFontStyle: this.fontStyleVal,
           dmColor: this.colorVal,
           dmSpeed: this.speedVal,
           dmDirection: this.directionVal,
           dmRainbow: this.rainbowOn,
-          dmGlow: this.glowOn
+          dmEffect: this.effectVal
         })
       }
       .width('100%')
@@ -207,9 +229,49 @@ export struct DanmakuEdit {
               .justifyContent(FlexAlign.End)
             }
 
-            // 滚动方向：向左 / 向右 / 静止
+            // 字体样式：常规 / 斜体 / 窄体 / 等宽
+            SettingRow({ rowLabel: '字体样式' }) {
+              Row({ space: 8 }) {
+                Chip({
+                  label: '常规',
+                  chipOn: this.fontStyleVal === FONT_STYLE_NORMAL,
+                  onChipClick: () => {
+                    this.fontStyleVal = FONT_STYLE_NORMAL;
+                  }
+                })
+                Chip({
+                  label: '斜体',
+                  chipOn: this.fontStyleVal === FONT_STYLE_ITALIC,
+                  onChipClick: () => {
+                    this.fontStyleVal = FONT_STYLE_ITALIC;
+                  }
+                })
+                Chip({
+                  label: '窄体',
+                  chipOn: this.fontStyleVal === FONT_STYLE_CONDENSED,
+                  onChipClick: () => {
+                    this.fontStyleVal = FONT_STYLE_CONDENSED;
+                  }
+                })
+                Chip({
+                  label: '等宽',
+                  chipOn: this.fontStyleVal === FONT_STYLE_MONO,
+                  onChipClick: () => {
+                    this.fontStyleVal = FONT_STYLE_MONO;
+                  }
+                })
+              }
+              .layoutWeight(1)
+              .justifyContent(FlexAlign.End)
+            }
+
+            // 滚动方向：向左 / 向右 / 向上 / 向下 / 静止
             SettingRow({ rowLabel: '滚动方向' }) {
-              Row({ space: 10 }) {
+              Flex({
+                wrap: FlexWrap.Wrap,
+                justifyContent: FlexAlign.End,
+                space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) }
+              }) {
                 Chip({
                   label: '向左',
                   chipOn: this.directionVal === DIR_LEFT,
@@ -225,6 +287,20 @@ export struct DanmakuEdit {
                   }
                 })
                 Chip({
+                  label: '向上',
+                  chipOn: this.directionVal === DIR_UP,
+                  onChipClick: () => {
+                    this.directionVal = DIR_UP;
+                  }
+                })
+                Chip({
+                  label: '向下',
+                  chipOn: this.directionVal === DIR_DOWN,
+                  onChipClick: () => {
+                    this.directionVal = DIR_DOWN;
+                  }
+                })
+                Chip({
                   label: '静止',
                   chipOn: this.directionVal === DIR_STATIC,
                   onChipClick: () => {
@@ -233,7 +309,6 @@ export struct DanmakuEdit {
                 })
               }
               .layoutWeight(1)
-              .justifyContent(FlexAlign.End)
             }
 
             // 滚动速度：仅滚动模式下有意义
@@ -280,14 +355,37 @@ export struct DanmakuEdit {
               .justifyContent(FlexAlign.End)
             }
 
-            // 发光效果开关
-            SettingRow({ rowLabel: '发光效果' }) {
-              Row() {
-                Toggle({ type: ToggleType.Switch, isOn: this.glowOn })
-                  .selectedColor(AppTheme.primary)
-                  .onChange((isOn: boolean) => {
-                    this.glowOn = isOn;
-                  })
+            // 显示特效：无 / 发光 / 描边 / 闪烁
+            SettingRow({ rowLabel: '显示特效' }) {
+              Row({ space: 8 }) {
+                Chip({
+                  label: '无',
+                  chipOn: this.effectVal === EFFECT_NONE,
+                  onChipClick: () => {
+                    this.effectVal = EFFECT_NONE;
+                  }
+                })
+                Chip({
+                  label: '发光',
+                  chipOn: this.effectVal === EFFECT_GLOW,
+                  onChipClick: () => {
+                    this.effectVal = EFFECT_GLOW;
+                  }
+                })
+                Chip({
+                  label: '描边',
+                  chipOn: this.effectVal === EFFECT_OUTLINE,
+                  onChipClick: () => {
+                    this.effectVal = EFFECT_OUTLINE;
+                  }
+                })
+                Chip({
+                  label: '闪烁',
+                  chipOn: this.effectVal === EFFECT_BLINK,
+                  onChipClick: () => {
+                    this.effectVal = EFFECT_BLINK;
+                  }
+                })
               }
               .layoutWeight(1)
               .justifyContent(FlexAlign.End)

@@ -78,11 +78,12 @@ export struct DanmakuPlay {
           dmText: this.displayText(),
           dmFontSize: this.cfg.fontSizeVp,
           dmFontWeight: this.cfg.fontWeightNum,
+          dmFontStyle: this.cfg.fontStyleVal,
           dmColor: this.cfg.colorHex,
           dmSpeed: this.cfg.speedVal,
           dmDirection: this.cfg.direction,
           dmRainbow: this.cfg.rainbowOn,
-          dmGlow: this.cfg.glowOn
+          dmEffect: this.cfg.effectVal
         })
 
         if (this.hintVisible) {

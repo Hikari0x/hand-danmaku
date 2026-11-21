@@ -14,11 +14,12 @@ export class DanmakuRepository {
   private static readonly KEY_TEXT: string = 'text';
   private static readonly KEY_FONT_SIZE: string = 'fontSize';
   private static readonly KEY_FONT_WEIGHT: string = 'fontWeight';
+  private static readonly KEY_FONT_STYLE: string = 'fontStyle';
   private static readonly KEY_SPEED: string = 'speed';
   private static readonly KEY_DIRECTION: string = 'direction';
   private static readonly KEY_COLOR: string = 'color';
   private static readonly KEY_RAINBOW: string = 'rainbow';
-  private static readonly KEY_GLOW: string = 'glow';
+  private static readonly KEY_EFFECT: string = 'effect';
   private static readonly KEY_LANDSCAPE: string = 'landscape';
 
   private store: preferences.Preferences | null = null;
@@ -42,11 +43,12 @@ export class DanmakuRepository {
     cfg.text = DanmakuRepository.readString(this.store, DanmakuRepository.KEY_TEXT, cfg.text);
     cfg.fontSizeVp = DanmakuRepository.readNumber(this.store, DanmakuRepository.KEY_FONT_SIZE, cfg.fontSizeVp);
     cfg.fontWeightNum = DanmakuRepository.readNumber(this.store, DanmakuRepository.KEY_FONT_WEIGHT, cfg.fontWeightNum);
+    cfg.fontStyleVal = DanmakuRepository.readString(this.store, DanmakuRepository.KEY_FONT_STYLE, cfg.fontStyleVal);
     cfg.speedVal = DanmakuRepository.readNumber(this.store, DanmakuRepository.KEY_SPEED, cfg.speedVal);
     cfg.direction = DanmakuRepository.readString(this.store, DanmakuRepository.KEY_DIRECTION, cfg.direction);
     cfg.colorHex = DanmakuRepository.readString(this.store, DanmakuRepository.KEY_COLOR, cfg.colorHex);
     cfg.rainbowOn = DanmakuRepository.readBoolean(this.store, DanmakuRepository.KEY_RAINBOW, cfg.rainbowOn);
-    cfg.glowOn = DanmakuRepository.readBoolean(this.store, DanmakuRepository.KEY_GLOW, cfg.glowOn);
+    cfg.effectVal = DanmakuRepository.readString(this.store, DanmakuRepository.KEY_EFFECT, cfg.effectVal);
     cfg.landscapeOn = DanmakuRepository.readBoolean(this.store, DanmakuRepository.KEY_LANDSCAPE, cfg.landscapeOn);
     return cfg;
   }
@@ -60,11 +62,12 @@ export class DanmakuRepository {
       this.store.putSync(DanmakuRepository.KEY_TEXT, cfg.text);
       this.store.putSync(DanmakuRepository.KEY_FONT_SIZE, cfg.fontSizeVp);
       this.store.putSync(DanmakuRepository.KEY_FONT_WEIGHT, cfg.fontWeightNum);
+      this.store.putSync(DanmakuRepository.KEY_FONT_STYLE, cfg.fontStyleVal);
       this.store.putSync(DanmakuRepository.KEY_SPEED, cfg.speedVal);
       this.store.putSync(DanmakuRepository.KEY_DIRECTION, cfg.direction);
       this.store.putSync(DanmakuRepository.KEY_COLOR, cfg.colorHex);
       this.store.putSync(DanmakuRepository.KEY_RAINBOW, cfg.rainbowOn);
-      this.store.putSync(DanmakuRepository.KEY_GLOW, cfg.glowOn);
+      this.store.putSync(DanmakuRepository.KEY_EFFECT, cfg.effectVal);
       this.store.putSync(DanmakuRepository.KEY_LANDSCAPE, cfg.landscapeOn);
       this.store.flushSync();
       return true;

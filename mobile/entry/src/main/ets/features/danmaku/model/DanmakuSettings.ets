@@ -6,8 +6,30 @@
 export const DIR_LEFT: string = 'left';
 /** 弹幕滚动方向：向右滚动 */
 export const DIR_RIGHT: string = 'right';
+/** 弹幕滚动方向：向上滚动 */
+export const DIR_UP: string = 'up';
+/** 弹幕滚动方向：向下滚动 */
+export const DIR_DOWN: string = 'down';
 /** 弹幕滚动方向：静止居中 */
 export const DIR_STATIC: string = 'static';
+
+/** 字体样式：常规 */
+export const FONT_STYLE_NORMAL: string = 'normal';
+/** 字体样式：斜体 */
+export const FONT_STYLE_ITALIC: string = 'italic';
+/** 字体样式：窄体（系统内置 HarmonyOS Sans Condensed） */
+export const FONT_STYLE_CONDENSED: string = 'condensed';
+/** 字体样式：等宽体 */
+export const FONT_STYLE_MONO: string = 'monospace';
+
+/** 特效：无 */
+export const EFFECT_NONE: string = 'none';
+/** 特效：发光 */
+export const EFFECT_GLOW: string = 'glow';
+/** 特效：描边 */
+export const EFFECT_OUTLINE: string = 'outline';
+/** 特效：闪烁 */
+export const EFFECT_BLINK: string = 'blink';
 
 /** 预设文字颜色（色板顺序即展示顺序） */
 export const DANMAKU_PRESET_COLORS: string[] =
@@ -23,6 +45,8 @@ export class DanmakuSettings {
   fontSizeVp: number = 48;
   /** 字重（100-900） */
   fontWeightNum: number = 700;
+  /** 字体样式 */
+  fontStyleVal: string = FONT_STYLE_NORMAL;
   /** 滚动速度档位（1-10） */
   speedVal: number = 4;
   /** 滚动方向 */
@@ -31,8 +55,8 @@ export class DanmakuSettings {
   colorHex: string = '#FFFFFF';
   /** 彩虹色开关 */
   rainbowOn: boolean = false;
-  /** 发光效果开关 */
-  glowOn: boolean = true;
+  /** 显示特效（无/发光/描边/闪烁） */
+  effectVal: string = EFFECT_GLOW;
   /** 横屏播放开关 */
   landscapeOn: boolean = false;
 }

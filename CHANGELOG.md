@@ -3,6 +3,35 @@
 本项目版本号两段式 `v1.x`（`x` 从 0 递增，上限 999，无修订号），git tag 与 `mobile/AppScope/app.json5` 的 `versionName` 同步。每个版本一节，新版本在上。
 历史 tag `v1.0.0` / `v1.1.0` 即下文 `1.0` / `1.1`；自 `1.2` 起 tag 使用两段式（如 `v1.2`）。
 
+## [1.3] - 2026-11-21
+
+显示引擎补全：滚动方向四向扩展 + 字体样式 + 特效体系，全部设置实时预览、持久化生效。
+
+### 新增
+
+- **四向滚动**：滚动方向新增「向上 / 向下」纵向滚动，与原「向左 / 向右 / 静止」组合为五向（`DIR_UP` / `DIR_DOWN` 常量入 model）
+- **字体样式**：常规 / 斜体 / 窄体（系统 HarmonyOS Sans Condensed）/ 等宽（monospace）四选一（`fontStyleVal` 字段 + `FONT_STYLE_*` 常量）
+- **特效体系**：`glowOn` 布尔升级为 `effectVal` 单选特效（`EFFECT_*` 常量）
+  - 发光：原有 textShadow 发光保留
+  - 描边：8 向硬阴影环绕文字实现描边（亮处可读性提升，见 HANDOVER 差距②部分缓解）
+  - 闪烁：透明度周期切换（约 0.8s 周期）
+  - 无：关闭特效
+- 彩虹色与特效可叠加（彩虹描边 / 彩虹闪烁均可生效）
+
+### 变更
+
+- DanmakuView 支持纵向滚动渲染：`translate` 双轴偏移 + 文字/容器宽高分别测量，方向切换经 `@Monitor` 重置滚动状态
+- 编辑页「发光效果」开关改为「显示特效」四选一 Chip 组
+- 滚动方向区改用 `Flex wrap` 布局，五向选项窄屏自动换行不溢出
+
+### 验证结果
+
+- `devecocli check arkts`（5 个改动文件）+ `cd mobile && devecocli build` 构建通过
+
+### 版本同步
+
+- `mobile/AppScope/app.json5`：versionName `1.2` → `1.3`，versionCode `1002000` → `1003000`
+
 ## [1.2] - 2026-11-20
 
 仓库结构统一为 monorepo（参考 mark-reading 布局），版本号规范调整为两段式 `1.x`。

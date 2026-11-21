@@ -30,6 +30,10 @@ export class AppTheme {
   static readonly borderDefault: ResourceColor = $r('app.color.border_default');
   /** 滑轨未激活颜色 */
   static readonly trackInactive: ResourceColor = $r('app.color.track_inactive');
+  /** 危险操作（删除）文字 */
+  static readonly danger: ResourceColor = $r('app.color.danger');
+  /** 收藏星标激活色 */
+  static readonly starActive: ResourceColor = $r('app.color.star_active');
 
   /** 卡片圆角（vp） */
   static readonly radiusCard: number = 12;

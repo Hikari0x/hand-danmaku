@@ -3,6 +3,38 @@
 本项目版本号两段式 `v1.x`（`x` 从 0 递增，上限 999，无修订号），git tag 与 `mobile/AppScope/app.json5` 的 `versionName` 同步。每个版本一节，新版本在上。
 历史 tag `v1.0.0` / `v1.1.0` 即下文 `1.0` / `1.1`；自 `1.2` 起 tag 使用两段式（如 `v1.2`）。
 
+## [1.4] - 2026-11-21
+
+弹幕库 + 场景模板 + RelationalStore（RDB）数据层升级：可保存多条弹幕、内置场景一键套用，离"能用"再进一步。
+
+### 新增
+
+- **弹幕库**（路由 `danmaku_library`，新页面 `DanmakuLibrary.ets`）
+  - 编辑页右上角「弹幕库」入口；底部新增「保存到库」按钮（名称默认取弹幕文本，Toast 反馈结果）
+  - 库内点击任意记录/模板即应用配置并返回编辑页（`pushDestinationByName` 的 `onPop` + `pop(result)` 传配置）
+  - 记录支持收藏（★ 星标，收藏优先排序）、删除（`showAlertDialog` 二次确认）
+- **场景模板**：内置 6 个预设（应援打call / 生日祝福 / 告白表白 / 接机接站 / 为你加油 / 跨年倒数），横向滑动卡片，点击即套用
+- **DanmakuLibraryRepository**：弹幕库数据层，RelationalStore 落库
+  - `danmaku_library.db`（securityLevel S1），`library` 表存 name/config(JSON)/favorite/updated_at
+  - `store.version` 版本化：首次建库 version 0 → 建表置 1，后续表结构升级在此递增补 DDL
+  - 配置以 JSON 文本存储，读取时逐字段校验（方向/样式/特效白名单 + 数值范围），脏数据回退默认
+- 新增模型：`DanmakuRecord`（库记录）、`DanmakuTemplate` + `DANMAKU_TEMPLATES`（内置模板）
+- 新增颜色 Token：`danger`（删除）、`star_active`（收藏星标），base/dark 双目录登记
+
+### 设计说明
+
+- 弹幕库记录用 RDB 而非 preferences：列表查询/排序/增量版本化是关系型强项
+- 单条"当前配置"（编辑草稿）保留 preferences（key-value 语义天然匹配），`DanmakuRepository` 对外接口不变
+- 模板为只读常量不入库；点击模板 = 应用其配置，与库记录同一 `onPop` 通道
+
+### 验证结果
+
+- `devecocli check arkts`（6 个改动文件）+ `cd mobile && devecocli build` 构建通过
+
+### 版本同步
+
+- `mobile/AppScope/app.json5`：versionName `1.3` → `1.4`，versionCode `1003000` → `1004000`
+
 ## [1.3] - 2026-11-21
 
 显示引擎补全：滚动方向四向扩展 + 字体样式 + 特效体系，全部设置实时预览、持久化生效。

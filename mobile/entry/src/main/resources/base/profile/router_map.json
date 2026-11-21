@@ -4,6 +4,11 @@
       "name": "danmaku_play",
       "buildFunction": "danmakuPlayBuilder",
       "pageSourceFile": "src/main/ets/features/danmaku/pages/DanmakuPlay.ets"
+    },
+    {
+      "name": "danmaku_library",
+      "buildFunction": "danmakuLibraryBuilder",
+      "pageSourceFile": "src/main/ets/features/danmaku/pages/DanmakuLibrary.ets"
     }
   ]
 }

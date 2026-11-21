@@ -1,6 +1,6 @@
 # 工作交接文档
 
-> 最后更新：2026-11-21 · 对应版本：v1.3（tag 与 `mobile/AppScope/app.json5` versionName 同步）
+> 最后更新：2026-11-21 · 对应版本：v1.4（tag 与 `mobile/AppScope/app.json5` versionName 同步）
 
 ## 1. 项目概况
 
@@ -10,7 +10,7 @@
 - **项目名**：hand-danmaku（原 HarmonyAi，2026-11-21 更名，仓库简介同步改写）
 - **仓库**：https://cnb.cool/Hikari0x/hand-danmaku（remote 名 `cnb`，main 分支；平台更名后若本地推送失败，执行 `git remote set-url cnb https://cnb.cool/Hikari0x/hand-danmaku.git`）
 - **仓库结构**：monorepo（参考 mark-reading 布局）——`mobile/`（HarmonyOS 工程，唯一实际开发端）、`web/` 与 `server/`（预留空壳，仅定位说明）、`docs/`（architecture.md）、根级 README / CHANGELOG / HANDOVER / .gitignore
-- **当前状态**：v1.3（显示引擎补全：四向滚动 + 字体样式 + 特效体系）已完成并构建通过、已提交发版。功能为"单条弹幕编辑 → 全屏播放"，**尚处于 Demo 水平，未到"能用"级别**（差距见 §5 路线图）。下一步从 §5 的 v1.4 开始。
+- **当前状态**：v1.4（弹幕库 + 场景模板 + RDB 数据层）已完成并构建通过、已提交发版。下一步从 §5 的 v1.5 开始。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
 - **工作方式**：练习项目，常用"AI 生成一遍 + 手写一遍"的方式写重复页面；重复练手代码放 `features/practice_xxx/`，遵守架构约定，废弃整目录删除。
 
 ## 2. 必读文档（按顺序）
@@ -31,10 +31,13 @@ mobile/entry/src/main/ets/
 │   ├── theme/AppTheme.ets # 主题 Token，颜色在 resources color.json（base/dark）
 │   └── ui/                # Chip / ColorSwatch / PrimaryButton / SettingRow
 ├── features/danmaku/      # 唯一业务模块
-│   ├── model/DanmakuSettings.ets
-│   ├── data/DanmakuRepository.ets   # preferences 封装，页面不碰存储
-│   ├── components/DanmakuView.ets   # Text+translate+定时器 自绘滚动
-│   └── pages/DanmakuEdit.ets / DanmakuPlay.ets
+│   ├── model/DanmakuSettings.ets      # 单条配置 + 方向/样式/特效常量
+│   ├── model/DanmakuRecord.ets        # 弹幕库记录
+│   ├── model/DanmakuTemplates.ets     # 内置场景模板
+│   ├── data/DanmakuRepository.ets     # 当前配置：preferences 封装
+│   ├── data/DanmakuLibraryRepository.ets  # 弹幕库：RelationalStore 版本化封装
+│   ├── components/DanmakuView.ets     # Text+translate+定时器 自绘滚动
+│   └── pages/DanmakuEdit.ets / DanmakuPlay.ets / DanmakuLibrary.ets
 └── pages/Index.ets        # 纯入口壳（Navigation 宿主）
 ```
 
@@ -53,6 +56,9 @@ mobile/entry/src/main/ets/
 | 版本号两段式 `v1.x`（上限 999，无修订号） | 用户约定；历史三段式 tag v1.0.0 / v1.1.0 对应 1.0 / 1.1 |
 | 描边用 textShadow 8 向硬阴影实现（v1.3） | 不引入双层 Text 叠加或 Drawing 重构，单组件内完成；`radius:0` 硬阴影即描边效果 |
 | 特效单选 `effectVal`（v1.3）取代 glowOn 布尔 | 发光/描边/闪烁互斥单选语义清晰；旧偏好 key `glow` 弃用，回退默认发光 |
+| 弹幕库落 RDB、当前配置保留 preferences（v1.4） | 库记录需列表查询/排序/版本化迁移，关系型强项；编辑草稿是单键值语义，preferences 天然匹配 |
+| 弹幕库配置列存 JSON 文本（v1.4） | 后续加配置字段不动表结构，parse 逐字段白名单校验防脏数据 |
+| 库页选配置走 `pop(result)` + `onPop` 回调（v1.4） | 配置对象随路由栈回传，不引入全局状态；模板与库记录同一通道 |
 
 ## 4. 开发与发布流程
 
@@ -67,20 +73,21 @@ devecocli run --skip-build                  # 运行到设备/模拟器
 
 ## 5. 待办与路线图（下一步工作从这里开始）
 
-**离"能用"的三个核心差距**：① 只能存一条配置 ② 亮处可读性已部分解决（v1.3 描边特效，底色块/亮度控制未做）③ 无模板与分享、缺乏留存点。
+**离"能用"的核心差距**：① 无分享/导入（口令/二维码），弹幕库只能本机自用 ② 留存点弱（模板已内置，但无用户自定义模板）③ 亮处可读性的底色块/亮度控制未做。
 
 ```
-v1.4  弹幕库 + 场景模板 + RDB 迁移（数据层换血，Repository 对外接口不变）
-      - 历史/收藏/预设模板 CRUD；preferences → RelationalStore 版本化迁移
-      - 云同步服务可落 server/（当前预留空壳）
-
 v1.5  分享/导入 + 桌面卡片（口令/二维码导入，FormExtensionAbility 卡片）
       - 分享落地页可落 web/（当前预留空壳）
+      - 口令编码：DanmakuSettings → base64/JSON 压缩串，库页加「导入」入口
 
 v1.5+ 显示引擎增量（v1.3 未覆盖部分，随需排期）
       - 底色块/半透明底：model 加 bgEnabled/bgOpacity
       - 动画扩展：跳动/呼吸（@ohos.curves + animateTo），闪烁已在 v1.3 落地
       - 播放时亮度拉满：window.setWindowScreenBrightness，退出恢复
+      - 用户自定义模板（收藏的库记录可转模板）
+
+v1.6+ 云同步（弹幕库跨设备，可落 server/）
+      - 库表已 RDB 版本化（store.version），同步字段（uuid/deleted_at）在此版加
 
 v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，DistributedKVStore；deviceTypes 加 tablet）
 ```
@@ -103,3 +110,4 @@ v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，Dist
 | v1.1（原 v1.1.0） | 企业级分层改造：core/features 分层、主题 Token、通用组件、Repository、V2 状态、路由命名空间、三份文档 |
 | v1.2 | monorepo 结构统一（mobile / web / server / docs + 根级三文档）；版本号改两段式 v1.x（上限 999）；确定产品主线方向 |
 | v1.3 | 显示引擎补全：滚动方向扩至四向+静止（横竖屏均可滚动、方向可切换）、字体样式（斜体/窄体/等宽）、特效体系（发光/描边/闪烁，`effectVal` 单选取代 glowOn） |
+| v1.4 | 弹幕库 + 场景模板 + RDB：DanmakuLibraryRepository（RelationalStore 版本化）、弹幕库页（收藏/删除/套用）、内置 6 场景模板、编辑页保存到库与 onPop 配置回传 |

@@ -12,9 +12,9 @@ import { Logger } from '../../../core/log/Logger';
 import { AppTheme } from '../../../core/theme/AppTheme';
 import { Chip } from '../../../core/ui/Chip';
 import { ColorSwatch } from '../../../core/ui/ColorSwatch';
-import { PrimaryButton } from '../../../core/ui/PrimaryButton';
 import { SettingRow } from '../../../core/ui/SettingRow';
 import { DanmakuView } from '../components/DanmakuView';
+import { DanmakuLibraryRepository } from '../data/DanmakuLibraryRepository';
 import { DanmakuRepository } from '../data/DanmakuRepository';
 import {
   DANMAKU_PRESET_COLORS,
@@ -63,6 +63,7 @@ export struct DanmakuEdit {
   @Param editStack: NavPathStack = new NavPathStack();
 
   private repository: DanmakuRepository = new DanmakuRepository();
+  private libraryRepository: DanmakuLibraryRepository = new DanmakuLibraryRepository();
 
   aboutToAppear(): void {
     const hostCtx = this.getUIContext().getHostContext();
@@ -70,6 +71,7 @@ export struct DanmakuEdit {
       return;
     }
     this.repository.init(hostCtx);
+    this.libraryRepository.init(hostCtx);
     const saved: DanmakuSettings = this.repository.load();
     this.textContent = saved.text;
     this.fontSizeVal = saved.fontSizeVp;
@@ -113,18 +115,63 @@ export struct DanmakuEdit {
     });
   }
 
+  /** 保存当前配置到弹幕库（名称取弹幕文本） */
+  saveToLibrary(): void {
+    const name: string = this.textContent === '' ? '未命名弹幕' : this.textContent;
+    const ok: boolean = this.libraryRepository.add(name, this.buildSettings());
+    this.getUIContext().getPromptAction().showToast({
+      message: ok ? '已保存到弹幕库' : '保存失败，请稍后重试'
+    });
+  }
+
+  /** 打开弹幕库：选择记录/模板后经 onPop 应用其配置 */
+  openLibrary(): void {
+    this.editStack.pushDestinationByName('danmaku_library', '', (popInfo: PopInfo) => {
+      const cfg = popInfo.result as DanmakuSettings;
+      if (cfg !== null && cfg !== undefined && cfg instanceof DanmakuSettings) {
+        this.applyConfig(cfg);
+      }
+    }).catch((err: BusinessError) => {
+      Logger.error(LOG_TAG, `push danmaku_library failed: ${err.code}`);
+    });
+  }
+
+  /** 应用弹幕库/模板挑回的配置到编辑状态 */
+  applyConfig(cfg: DanmakuSettings): void {
+    this.textContent = cfg.text;
+    this.fontSizeVal = cfg.fontSizeVp;
+    this.fontWeightVal = cfg.fontWeightNum;
+    this.fontStyleVal = cfg.fontStyleVal;
+    this.speedVal = cfg.speedVal;
+    this.directionVal = cfg.direction;
+    this.colorVal = cfg.colorHex;
+    this.rainbowOn = cfg.rainbowOn;
+    this.effectVal = cfg.effectVal;
+    this.landscapeOn = cfg.landscapeOn;
+  }
+
   build() {
     Column() {
-      // 顶部标题栏
+      // 顶部标题栏：标题 + 弹幕库入口
       Row() {
         Text('手持弹幕')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor(AppTheme.textPrimary)
+        Text('弹幕库')
+          .fontSize(14)
+          .fontColor(AppTheme.textPrimary)
+          .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+          .backgroundColor(AppTheme.inputBg)
+          .borderRadius(AppTheme.radiusChip)
+          .onClick(() => {
+            this.openLibrary();
+          })
       }
       .width('100%')
       .height(56)
-      .justifyContent(FlexAlign.Center)
+      .justifyContent(FlexAlign.SpaceBetween)
+      .padding({ left: 16, right: 16 })
 
       // 弹幕滚动实时预览区域
       Column() {
@@ -416,13 +463,31 @@ export struct DanmakuEdit {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
 
-      // 底部“显示弹幕”按钮
-      PrimaryButton({
-        buttonLabel: '显示弹幕',
-        onButtonClick: () => {
-          this.startPlay();
-        }
-      })
+      // 底部操作区：保存到库 + 显示弹幕
+      Row({ space: 12 }) {
+        Button('保存到库')
+          .layoutWeight(1)
+          .height(50)
+          .fontSize(16)
+          .fontColor(AppTheme.textPrimary)
+          .backgroundColor(AppTheme.inputBg)
+          .borderRadius(AppTheme.radiusButton)
+          .onClick(() => {
+            this.saveToLibrary();
+          })
+        Button('显示弹幕')
+          .layoutWeight(1.6)
+          .height(50)
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(AppTheme.textPrimary)
+          .backgroundColor(AppTheme.primary)
+          .borderRadius(AppTheme.radiusButton)
+          .onClick(() => {
+            this.startPlay();
+          })
+      }
+      .width('92%')
       .margin({ top: 10, bottom: 24 })
     }
     .width('100%')

@@ -51,6 +51,14 @@
     {
       "name": "track_inactive",
       "value": "#333333"
+    },
+    {
+      "name": "danger",
+      "value": "#FF5252"
+    },
+    {
+      "name": "star_active",
+      "value": "#FFD700"
     }
   ]
 }

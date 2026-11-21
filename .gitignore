@@ -1,14 +1,7 @@
-/node_modules
-**/oh_modules
-/local.properties
-/.idea
-**/build
-**/.hvigor
-**/.preview
-.cxx
-/.clangd
-/.clang-format
-/.clang-tidy
-**/.test
-/.appanalyzer
-/.cache
+# 根级通用忽略规则（HarmonyOS 专用规则在 mobile/.gitignore）
+.DS_Store
+**/.DS_Store
+node_modules/
+**/node_modules/
+.idea/
+**/.idea/

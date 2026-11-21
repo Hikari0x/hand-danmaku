@@ -1,8 +1,42 @@
 # 更新日志
 
-本项目版本号形如 `v主.次.修订`，git tag 与 `AppScope/app.json5` 的 `versionName` 同步。每个版本一节，新版本在上。
+本项目版本号两段式 `v1.x`（`x` 从 0 递增，上限 999，无修订号），git tag 与 `mobile/AppScope/app.json5` 的 `versionName` 同步。每个版本一节，新版本在上。
+历史 tag `v1.0.0` / `v1.1.0` 即下文 `1.0` / `1.1`；自 `1.2` 起 tag 使用两段式（如 `v1.2`）。
 
-## [1.1.0] - 2026-11-20
+## [1.2] - 2026-11-20
+
+仓库结构统一为 monorepo（参考 mark-reading 布局），版本号规范调整为两段式 `1.x`。
+
+### 结构迁移（迁移映射）
+
+- `AppScope/`、`entry/`、`hvigor/`、`hvigorfile.ts`、`build-profile.json5`、`code-linter.json5`、`oh-package.json5`、`oh-package-lock.json5` → `mobile/`（HarmonyOS 工程整体迁入，DevEco Studio 改打开 `mobile/`）
+- `docs/HANDOVER.md` → 根目录 `HANDOVER.md`（交接文档与 README / CHANGELOG 同级）
+- `docs/ARCHITECTURE.md` → `docs/architecture.md`（更名对齐参考布局）
+- 根 `.gitignore` → `mobile/.gitignore`（HarmonyOS 专用规则随工程下沉）
+
+### 新增
+
+- `web/`：Web 端预留空壳（定位说明 README，配合 v1.5 分享/导入）
+- `server/`：服务端预留空壳（定位说明 README，配合 v1.4 弹幕库 / v1.5 分享）
+- 根 `.gitignore`：根级通用忽略规则
+- **版本号规范**：三段式 `v主.次.修订` → 两段式 `v1.x`（`x` 上限 999），全部文档切换
+
+### 文档
+
+- **确定项目主体方向**：明确"手持弹幕产品"为唯一主线，工程模板与 AI 练手降级为附属定位（README / HANDOVER 定位重写）
+- **新增工作交接文档**：项目概况、架构快照与关键决策记录、开发/发版流程、路线图、已知技术债
+- **优化 README**：功能总览参数明细（字号 16–96、速度 1–10 档、字重三档）、仓库结构、文档导航
+- **路线图顺延**：显示引擎 → v1.3、弹幕库/RDB → v1.4、分享/卡片 → v1.5（版本号被本轮占用一位）
+
+### 验证结果
+
+- `cd mobile && devecocli build` 构建通过（签名 WARN 为已知项，见 HANDOVER 技术债）
+
+### 版本同步
+
+- `mobile/AppScope/app.json5`：versionName `1.1.0` → `1.2`，versionCode `1001000` → `1002000`
+
+## [1.1] - 2026-11-20
 
 企业级分层架构改造，功能与视觉不变，为后续可持续新增功能铺路。
 
@@ -22,7 +56,7 @@
 - 新增 `docs/ARCHITECTURE.md`（分层规则、依赖方向、新增功能步骤、演进路线）
 - 新增本更新日志
 
-## [1.0.0] - 2026-11-20
+## [1.0] - 2026-11-20
 
 初始版本。
 

@@ -1,5 +1,7 @@
 # 架构约定
 
+> 工程位于 monorepo 的 `mobile/` 目录（DevEco Studio 打开 `mobile/`，构建命令均在 `mobile/` 下执行）。本文路径除注明外均相对 `mobile/entry/src/main/ets/`。
+
 ## 分层与依赖方向
 
 ```
@@ -67,10 +69,12 @@ features/<name>/
 1. 建 `features/<name>/`，按 model → data → components → pages 顺序补文件
 2. 页面写 `@ComponentV2`；颜色/圆角用 `AppTheme`，日志用 `Logger`，选项/按钮/设置行直接用 `core/ui`
 3. 路由名 `<name>_<page>`，登记 `router_map.json`，页面根节点 `NavDestination`
-4. 跑 `devecocli check arkts <改动文件>` → `devecocli build`
-5. `CHANGELOG.md` 追加条目，提交并打 tag
+4. `cd mobile` 后跑 `devecocli check arkts <改动文件>` → `devecocli build`
+5. 根目录 `CHANGELOG.md` 追加条目，提交并打 tag（两段式 `v1.x`）
 
-## 演进路线（分层稳定后再做，不要现在做）
+## 架构演进备忘（附属主线，按触发条件自然发生，不单独排期）
+
+> 项目主线是手持弹幕产品（见 HANDOVER.md 路线图）。以下仅为架构侧备忘，触发条件满足时随主线版本顺带做，不与产品版本争夺排期。
 
 1. **多模块拆分**：`commons/ui`、`commons/utils`（HAR）承载 core；每个 feature 一个 HAR；`entry` 只做组装与路由注册。触发条件：core 里出现 3 个以上与具体业务无关的复杂组件，或团队多人并行开发冲突频繁。
 2. **浅色主题**：当前 base/dark 同值（深色即设计稿），补浅色值只需改 `base/element/color.json`。

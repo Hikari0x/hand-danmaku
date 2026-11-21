@@ -1,4 +1,4 @@
-# HarmonyAi · 手持弹幕
+# hand-danmaku · 手持弹幕
 
 HarmonyOS（ArkTS / ArkUI）手持弹幕应用：手机上编辑一条弹幕配置，全屏滚动展示。
 
@@ -8,15 +8,16 @@ HarmonyOS（ArkTS / ArkUI）手持弹幕应用：手机上编辑一条弹幕配�
 ## 仓库结构（monorepo）
 
 ```
-HarmonyAi/
-├── harmony/       # 移动端：HarmonyOS 工程（当前唯一实际开发端）
-├── web/          # Web 端（预留空壳，仅定位说明 README）
-├── server/       # 服务端（预留空壳，仅定位说明 README）
-├── docs/         # 文档（architecture.md 架构说明）
-├── README.md     # 项目说明
-├── CHANGELOG.md  # 版本变更记录
-├── HANDOVER.md   # 工作交接（现状、决策、路线图、技术债）
-└── .gitignore    # 根级忽略规则（HarmonyOS 专用规则在 harmony/.gitignore）
+hand-danmaku/
+├── harmony/       # 鸿蒙移动端：HarmonyOS 工程（当前唯一实际开发端）
+├── web/           # 前端：Web 端（预留空壳，仅定位说明 README）
+├── server/        # 后端：服务端（预留空壳，仅定位说明 README）
+├── docs/          # 文档包（按端归档：harmony / web / server 子文件夹）
+│   └── harmony/   # 鸿蒙移动端文档（architecture.md 架构说明）
+├── README.md      # 项目说明
+├── CHANGELOG.md   # 版本变更记录
+├── HANDOVER.md    # 工作交接（现状、决策、路线图、技术债）
+└── .gitignore     # 根级忽略规则（HarmonyOS 专用规则在 harmony/.gitignore）
 ```
 
 ## 移动端功能总览
@@ -67,7 +68,7 @@ harmony/entry/src/main/ets/
 | 文档 | 内容 | 什么时候读 |
 |---|---|---|
 | [README.md](README.md) | 项目说明、仓库结构、功能 | 本文档，首先读 |
-| [docs/architecture.md](docs/architecture.md) | 分层规则、依赖方向、新增功能 5 步流程 | 动手写代码前 |
+| [docs/harmony/architecture.md](docs/harmony/architecture.md) | 分层规则、依赖方向、新增功能 5 步流程 | 动手写代码前 |
 | [CHANGELOG.md](CHANGELOG.md) | 各版本变更记录 | 了解版本历史 / 发版时追加 |
 | [HANDOVER.md](HANDOVER.md) | 项目现状、决策记录、路线图、技术债 | 接手工作或规划新版本前 |
 

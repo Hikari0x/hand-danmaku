@@ -9,14 +9,14 @@
 - **是什么**：HarmonyOS（ArkTS / ArkUI）手持弹幕应用。
 - **项目名**：hand-danmaku（原 HarmonyAi，2026-11-21 更名，仓库简介同步改写）
 - **仓库**：https://cnb.cool/Hikari0x/hand-danmaku（remote 名 `cnb`，main 分支；平台更名后若本地推送失败，执行 `git remote set-url cnb https://cnb.cool/Hikari0x/hand-danmaku.git`）
-- **仓库结构**：monorepo（参考 mark-reading 布局）——`harmony/`（HarmonyOS 工程，唯一实际开发端）、`web/` 与 `server/`（预留空壳，仅定位说明）、`docs/`（architecture.md）、根级 README / CHANGELOG / HANDOVER / .gitignore
+- **仓库结构**：monorepo——`harmony/`（鸿蒙移动端工程，唯一实际开发端）、`web/`（前端，预留空壳）、`server/`（后端，预留空壳）、`docs/`（文档包，按端归档 `docs/<端>/`：harmony / web / server）、根级 README / CHANGELOG / HANDOVER / .gitignore
 - **当前状态**：v1.4（弹幕库 + 场景模板 + RDB 数据层）已完成并构建通过、已提交发版。下一步从 §5 的 v1.5 开始。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
 - **工作方式**：练习项目，常用"AI 生成一遍 + 手写一遍"的方式写重复页面；重复练手代码放 `features/practice_xxx/`，遵守架构约定，废弃整目录删除。
 
 ## 2. 必读文档（按顺序）
 
 1. `README.md` — 项目说明、仓库结构、功能总览
-2. `docs/architecture.md` — 分层规则、依赖方向、新增功能 5 步流程
+2. `docs/harmony/architecture.md` — 分层规则、依赖方向、新增功能 5 步流程
 3. `CHANGELOG.md` — 版本历史
 4. `web/README.md`、`server/README.md` — 预留端定位说明
 
@@ -60,6 +60,7 @@ harmony/entry/src/main/ets/
 | 弹幕库配置列存 JSON 文本（v1.4） | 后续加配置字段不动表结构，parse 逐字段白名单校验防脏数据 |
 | 库页选配置走 `pop(result)` + `onPop` 回调（v1.4） | 配置对象随路由栈回传，不引入全局状态；模板与库记录同一通道 |
 | 移动端目录 `mobile/` → `harmony/`（2026-11-21） | 目录名与端技术栈对齐（harmony 即 HarmonyOS 端），消除"mobile"语义模糊；`git mv` 保留历史 |
+| 初始结构规范（2026-11-21）：工程目录 `web` / `server` / `harmony`，文档包 `docs/<端>/` 同名归档 | 三端命名统一；docs 按端分文件夹，端文档不再散落 `docs/` 根（architecture.md → `docs/harmony/`，web/server 文档随开工补充） |
 
 ## 4. 开发与发布流程
 

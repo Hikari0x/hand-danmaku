@@ -46,12 +46,27 @@ export struct DanmakuPlay {
     try {
       const win: window.Window = await window.getLastWindow(hostCtx);
       await win.setWindowKeepScreenOn(true);
+    } catch (err) {
+      const e = err as BusinessError;
+      Logger.warn(LOG_TAG, `keep screen on failed: ${e.code} ${e.message}`);
+    }
+    await this.applyOrientation();
+  }
+
+  /** 按配置切换窗口方向；与常亮拆分独立调用，常亮失败不阻断横竖屏切换 */
+  async applyOrientation(): Promise<void> {
+    const hostCtx = this.getUIContext().getHostContext();
+    if (hostCtx === null || hostCtx === undefined) {
+      return;
+    }
+    try {
+      const win: window.Window = await window.getLastWindow(hostCtx);
       await win.setPreferredOrientation(
         this.cfg.landscapeOn ? window.Orientation.LANDSCAPE : window.Orientation.UNSPECIFIED
       );
     } catch (err) {
       const e = err as BusinessError;
-      Logger.warn(LOG_TAG, `apply window settings failed: ${e.message}`);
+      Logger.error(LOG_TAG, `set preferred orientation failed: ${e.code} ${e.message}`);
     }
   }
 
@@ -64,10 +79,16 @@ export struct DanmakuPlay {
     try {
       const win: window.Window = await window.getLastWindow(hostCtx);
       await win.setWindowKeepScreenOn(false);
+    } catch (err) {
+      const e = err as BusinessError;
+      Logger.warn(LOG_TAG, `restore keep screen on failed: ${e.code} ${e.message}`);
+    }
+    try {
+      const win: window.Window = await window.getLastWindow(hostCtx);
       await win.setPreferredOrientation(window.Orientation.UNSPECIFIED);
     } catch (err) {
       const e = err as BusinessError;
-      Logger.warn(LOG_TAG, `restore window settings failed: ${e.message}`);
+      Logger.warn(LOG_TAG, `restore orientation failed: ${e.code} ${e.message}`);
     }
   }
 
@@ -114,6 +135,10 @@ export struct DanmakuPlay {
       this.hintTimerId = setTimeout(() => {
         this.hintVisible = false;
       }, HINT_DURATION_MS);
+    })
+    .onShown(() => {
+      // 每次页面显示时重申窗口方向，避免 onReady 阶段竞态丢失横屏设置
+      this.applyOrientation();
     })
     .onClick(() => {
       // 轻触屏幕任意位置返回编辑页

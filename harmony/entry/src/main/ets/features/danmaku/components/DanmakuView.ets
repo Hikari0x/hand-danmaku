@@ -1,8 +1,10 @@
 /**
  * 弹幕滚动组件
  * Marquee 不支持 textShadow 阴影，故使用 Text + translate + 定时器实现自定义滚动。
- * 滚动为无缝循环带：渲染多个相同文本副本，副本间距 = 循环节宽（文字宽 + 间距），
- * 偏移取模环绕后副本依次接替，视觉上首尾相接、永不出现空窗。
+ * 滚动为无缝循环带：内层 Row 渲染多个相同文本副本（Row space = 副本间距），
+ * 副本节距 = 文字宽 + 间距 = 循环节宽，整条带 translate 偏移并在 [-循环节宽, 0) 内
+ * 取模环绕，副本依次接替，首尾相接永无空窗。
+ * 注意：onAreaChange 返回的 Area 单位为 vp，直接使用，无需 px2vp 换算。
  * 支持字号/字重/字体样式/颜色/速度/方向（左/右/静止）/彩虹色/特效（发光/描边/闪烁）实时生效。
  */
 import {
@@ -54,10 +56,12 @@ export struct DanmakuView {
   /** 显示特效（无/发光/描边/闪烁） */
   @Param dmEffect: string = EFFECT_GLOW;
 
-  /** 循环带当前偏移（vp），始终落在 [-loopWidthVp, 0) 区间 */
+  /** 循环带当前偏移（vp），向左滚动落在 [-loopWidthVp, 0)，向右滚动落在 (-loopWidthVp, 0] */
   @Local scrollOffsetX: number = 0;
   /** 循环节宽（vp）= 文字宽 + 副本间距 */
   @Local loopWidthVp: number = 0;
+  /** 内层 Row 副本间距（vp） */
+  @Local bandSpacingVp: number = MIN_SPACING;
   /** 循环副本索引（数量按屏幕宽度覆盖需要动态计算） */
   @Local loopCopies: number[] = [0, 1];
   /** 彩虹色当前色相（0-360） */
@@ -95,13 +99,13 @@ export struct DanmakuView {
       }
       const step: number = this.dmSpeed * SPEED_FACTOR;
       if (this.dmDirection === DIR_LEFT) {
-        // 向左滚动：偏移负向移动，越界后从循环节尾接续，副本依次接替形成无缝循环
+        // 向左滚动：偏移负向移动，越过一个循环节后回绕，副本依次接替形成无缝循环
         this.scrollOffsetX -= step;
-        if (this.scrollOffsetX < -this.loopWidthVp) {
+        if (this.scrollOffsetX <= -this.loopWidthVp) {
           this.scrollOffsetX += this.loopWidthVp;
         }
       } else {
-        // 向右滚动：偏移正向移动，到 0 后回绕到循环节首
+        // 向右滚动：偏移正向移动，到达 0 后回绕到循环节首
         this.scrollOffsetX += step;
         if (this.scrollOffsetX >= 0) {
           this.scrollOffsetX -= this.loopWidthVp;
@@ -119,8 +123,8 @@ export struct DanmakuView {
 
   /**
    * 初始化/重建循环带：文字与容器测量完成后调用。
-   * 副本数按"覆盖屏幕 + 两端各留一个循环节"计算；初始偏移使文字右缘贴屏幕左缘，
-   * 滚动一开始即有内容进入视野。
+   * 副本数按"覆盖屏幕 + 两端各留余量"计算；初始偏移按方向取循环节两端，
+   * 保证文字从屏幕边缘完整进入、环绕时无跳变。
    */
   initLoop(): void {
     if (this.textWidthVp <= 0 || this.containerWidthVp <= 0) {
@@ -137,13 +141,10 @@ export struct DanmakuView {
       }
       this.loopCopies = indexes;
     }
+    this.bandSpacingVp = spacing;
     this.loopWidthVp = loopWidth;
-    this.scrollOffsetX = -this.textWidthVp;
-  }
-
-  /** 第 idx 个副本的水平位置：基础偏移 + idx 个循环节宽 */
-  copyX(idx: number): number {
-    return this.scrollOffsetX + idx * this.loopWidthVp;
+    // 向左从 0 起步（副本 0 完整可见）；向右从 -循环节宽起步（副本 1 从左缘进入）
+    this.scrollOffsetX = this.dmDirection === DIR_RIGHT ? -loopWidth : 0;
   }
 
   /** 当前文字颜色：彩虹模式按色相轮换，否则使用选定颜色 */
@@ -253,26 +254,30 @@ export struct DanmakuView {
           .opacity(this.blinkAlpha)
           .textShadow(this.buildTextShadow())
       } else {
-        ForEach(this.loopCopies, (idx: number) => {
-          Text(this.dmText)
-            .fontSize(this.dmFontSize)
-            .fontColor(this.currentColor())
-            .fontWeight(this.dmFontWeight)
-            .fontStyle(this.textFontStyle())
-            .fontFamily(this.textFontFamily())
-            .maxLines(1)
-            .opacity(this.blinkAlpha)
-            .textShadow(this.buildTextShadow())
-            .translate({ x: this.copyX(idx) })
-            .onAreaChange((oldArea: Area, newArea: Area) => {
-              // 测量文字实际宽度（px 转 vp），变化时重建循环带
-              const widthVp: number = this.getUIContext().px2vp(Number(newArea.width));
-              if (widthVp !== this.textWidthVp) {
-                this.textWidthVp = widthVp;
-                this.initLoop();
-              }
-            })
-        }, (idx: number) => idx.toString())
+        // 内层循环带：Row space = 副本间距，副本节距恰为循环节宽，
+        // 整条带 translate 平移 + 取模环绕即无缝滚动
+        Row({ space: this.bandSpacingVp }) {
+          ForEach(this.loopCopies, (idx: number) => {
+            Text(this.dmText)
+              .fontSize(this.dmFontSize)
+              .fontColor(this.currentColor())
+              .fontWeight(this.dmFontWeight)
+              .fontStyle(this.textFontStyle())
+              .fontFamily(this.textFontFamily())
+              .maxLines(1)
+              .opacity(this.blinkAlpha)
+              .textShadow(this.buildTextShadow())
+              .onAreaChange((oldArea: Area, newArea: Area) => {
+                // Area 单位为 vp，直接测量文字宽度，变化时重建循环带
+                const widthVp: number = Number(newArea.width);
+                if (widthVp > 0 && widthVp !== this.textWidthVp) {
+                  this.textWidthVp = widthVp;
+                  this.initLoop();
+                }
+              })
+          }, (idx: number) => idx.toString())
+        }
+        .translate({ x: this.scrollOffsetX })
       }
     }
     .width('100%')
@@ -281,9 +286,9 @@ export struct DanmakuView {
     .alignItems(VerticalAlign.Center)
     .clip(true)
     .onAreaChange((oldArea: Area, newArea: Area) => {
-      // 测量容器宽度（px 转 vp），变化时重建循环带（如横竖屏切换）
-      const widthVp: number = this.getUIContext().px2vp(Number(newArea.width));
-      if (widthVp !== this.containerWidthVp) {
+      // Area 单位为 vp，直接测量容器宽度，变化时重建循环带（如横竖屏切换）
+      const widthVp: number = Number(newArea.width);
+      if (widthVp > 0 && widthVp !== this.containerWidthVp) {
         this.containerWidthVp = widthVp;
         this.initLoop();
       }

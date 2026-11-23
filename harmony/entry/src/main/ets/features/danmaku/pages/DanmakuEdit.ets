@@ -227,9 +227,9 @@ export struct DanmakuEdit {
               .fontColor(AppTheme.textSecondary)
               .margin({ bottom: 4 })
 
-            // 字体大小
+            // 字体大小：上限 300，拉满可让短文本铺满屏幕
             SettingRow({ rowLabel: '字体大小', rowMarginTop: 12 }) {
-              Slider({ value: this.fontSizeVal, min: 16, max: 96, step: 1 })
+              Slider({ value: this.fontSizeVal, min: 16, max: 300, step: 1 })
                 .layoutWeight(1)
                 .selectedColor(AppTheme.primary)
                 .trackColor(AppTheme.trackInactive)

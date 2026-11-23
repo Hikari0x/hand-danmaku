@@ -176,7 +176,7 @@ export class DanmakuLibraryRepository {
       if (typeof raw.text === 'string') {
         cfg.text = raw.text;
       }
-      if (typeof raw.fontSizeVp === 'number' && raw.fontSizeVp >= 16 && raw.fontSizeVp <= 96) {
+      if (typeof raw.fontSizeVp === 'number' && raw.fontSizeVp >= 16 && raw.fontSizeVp <= 300) {
         cfg.fontSizeVp = raw.fontSizeVp;
       }
       if (typeof raw.fontWeightNum === 'number') {

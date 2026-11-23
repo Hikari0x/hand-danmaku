@@ -2,11 +2,10 @@
  * 手持弹幕编辑页（应用首页内容）
  * 1. 顶部弹幕滚动实时预览；
  * 2. 弹幕内容输入（最多 30 字）；
- * 3. 显示设置：字号、字重、字体样式、滚动方向（横/纵四向 + 静止）、速度、颜色（含彩虹色）、特效、横屏播放；
+ * 3. 显示设置：字号、字重、字体样式、滚动方向（左/右/静止）、速度、颜色（含彩虹色）、特效、展示模式（竖屏/横屏）；
  * 4. 底部“显示弹幕”按钮，携带配置进入全屏播放页；
  * 5. 配置经 DanmakuRepository 持久化，下次启动自动恢复。
  */
-import { LengthMetrics } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Logger } from '../../../core/log/Logger';
 import { AppTheme } from '../../../core/theme/AppTheme';
@@ -18,11 +17,9 @@ import { DanmakuLibraryRepository } from '../data/DanmakuLibraryRepository';
 import { DanmakuRepository } from '../data/DanmakuRepository';
 import {
   DANMAKU_PRESET_COLORS,
-  DIR_DOWN,
   DIR_LEFT,
   DIR_RIGHT,
   DIR_STATIC,
-  DIR_UP,
   EFFECT_BLINK,
   EFFECT_GLOW,
   EFFECT_NONE,
@@ -312,13 +309,9 @@ export struct DanmakuEdit {
               .justifyContent(FlexAlign.End)
             }
 
-            // 滚动方向：向左 / 向右 / 向上 / 向下 / 静止
+            // 滚动方向：向左 / 向右 / 静止（横竖屏由展示模式决定，滚动始终沿屏幕宽边）
             SettingRow({ rowLabel: '滚动方向' }) {
-              Flex({
-                wrap: FlexWrap.Wrap,
-                justifyContent: FlexAlign.End,
-                space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) }
-              }) {
+              Row({ space: 10 }) {
                 Chip({
                   label: '向左',
                   chipOn: this.directionVal === DIR_LEFT,
@@ -334,20 +327,6 @@ export struct DanmakuEdit {
                   }
                 })
                 Chip({
-                  label: '向上',
-                  chipOn: this.directionVal === DIR_UP,
-                  onChipClick: () => {
-                    this.directionVal = DIR_UP;
-                  }
-                })
-                Chip({
-                  label: '向下',
-                  chipOn: this.directionVal === DIR_DOWN,
-                  onChipClick: () => {
-                    this.directionVal = DIR_DOWN;
-                  }
-                })
-                Chip({
                   label: '静止',
                   chipOn: this.directionVal === DIR_STATIC,
                   onChipClick: () => {
@@ -356,6 +335,7 @@ export struct DanmakuEdit {
                 })
               }
               .layoutWeight(1)
+              .justifyContent(FlexAlign.End)
             }
 
             // 滚动速度：仅滚动模式下有意义
@@ -438,14 +418,23 @@ export struct DanmakuEdit {
               .justifyContent(FlexAlign.End)
             }
 
-            // 横屏播放开关
-            SettingRow({ rowLabel: '横屏播放' }) {
-              Row() {
-                Toggle({ type: ToggleType.Switch, isOn: this.landscapeOn })
-                  .selectedColor(AppTheme.primary)
-                  .onChange((isOn: boolean) => {
-                    this.landscapeOn = isOn;
-                  })
+            // 展示模式：竖屏 / 横屏（决定播放页屏幕方向）
+            SettingRow({ rowLabel: '展示模式' }) {
+              Row({ space: 10 }) {
+                Chip({
+                  label: '竖屏',
+                  chipOn: !this.landscapeOn,
+                  onChipClick: () => {
+                    this.landscapeOn = false;
+                  }
+                })
+                Chip({
+                  label: '横屏',
+                  chipOn: this.landscapeOn,
+                  onChipClick: () => {
+                    this.landscapeOn = true;
+                  }
+                })
               }
               .layoutWeight(1)
               .justifyContent(FlexAlign.End)

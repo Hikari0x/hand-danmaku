@@ -6,10 +6,6 @@
 export const DIR_LEFT: string = 'left';
 /** 弹幕滚动方向：向右滚动 */
 export const DIR_RIGHT: string = 'right';
-/** 弹幕滚动方向：向上滚动 */
-export const DIR_UP: string = 'up';
-/** 弹幕滚动方向：向下滚动 */
-export const DIR_DOWN: string = 'down';
 /** 弹幕滚动方向：静止居中 */
 export const DIR_STATIC: string = 'static';
 

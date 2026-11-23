@@ -9,11 +9,9 @@ import { Logger } from '../../../core/log/Logger';
 import { DanmakuRecord } from '../model/DanmakuRecord';
 import {
   DanmakuSettings,
-  DIR_DOWN,
   DIR_LEFT,
   DIR_RIGHT,
   DIR_STATIC,
-  DIR_UP,
   EFFECT_BLINK,
   EFFECT_GLOW,
   EFFECT_NONE,
@@ -40,8 +38,8 @@ interface SettingsRaw {
   landscapeOn?: boolean;
 }
 
-/** 弹幕方向合法值集合（反序列化白名单，防脏数据） */
-const VALID_DIRECTIONS: string[] = [DIR_LEFT, DIR_RIGHT, DIR_UP, DIR_DOWN, DIR_STATIC];
+/** 弹幕方向合法值集合（反序列化白名单，防脏数据；旧数据 up/down 回退默认） */
+const VALID_DIRECTIONS: string[] = [DIR_LEFT, DIR_RIGHT, DIR_STATIC];
 /** 字体样式合法值集合 */
 const VALID_FONT_STYLES: string[] =
   [FONT_STYLE_NORMAL, FONT_STYLE_ITALIC, FONT_STYLE_CONDENSED, FONT_STYLE_MONO];

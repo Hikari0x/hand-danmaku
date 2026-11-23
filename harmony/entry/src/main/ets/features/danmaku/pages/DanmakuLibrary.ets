@@ -9,11 +9,9 @@ import { DanmakuLibraryRepository } from '../data/DanmakuLibraryRepository';
 import { DanmakuRecord } from '../model/DanmakuRecord';
 import { DanmakuTemplate, DANMAKU_TEMPLATES } from '../model/DanmakuTemplates';
 import {
-  DIR_DOWN,
   DIR_LEFT,
   DIR_RIGHT,
   DIR_STATIC,
-  DIR_UP,
   EFFECT_BLINK,
   EFFECT_GLOW,
   EFFECT_OUTLINE,
@@ -45,12 +43,6 @@ export struct DanmakuLibrary {
     }
     if (dir === DIR_RIGHT) {
       return '向右';
-    }
-    if (dir === DIR_UP) {
-      return '向上';
-    }
-    if (dir === DIR_DOWN) {
-      return '向下';
     }
     return '静止';
   }

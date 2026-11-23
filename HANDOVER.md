@@ -1,6 +1,6 @@
 # 工作交接文档
 
-> 最后更新：2026-11-21 · 对应版本：v1.4（tag 与 `harmony/AppScope/app.json5` versionName 同步）
+> 最后更新：2026-11-23 · 对应版本：v1.5（tag 与 `harmony/AppScope/app.json5` versionName 同步）
 
 ## 1. 项目概况
 
@@ -10,7 +10,7 @@
 - **项目名**：hand-danmaku（原 HarmonyAi，2026-11-21 更名，仓库简介同步改写）
 - **仓库**：https://cnb.cool/Hikari0x/hand-danmaku（remote 名 `cnb`，main 分支；平台更名后若本地推送失败，执行 `git remote set-url cnb https://cnb.cool/Hikari0x/hand-danmaku.git`）
 - **仓库结构**：monorepo——`harmony/`（鸿蒙移动端工程，唯一实际开发端）、`web/`（前端，预留空壳）、`server/`（后端，预留空壳）、`docs/`（文档包，按端归档 `docs/<端>/`：harmony / web / server）、根级 README / CHANGELOG / HANDOVER / .gitignore
-- **当前状态**：v1.4（弹幕库 + 场景模板 + RDB 数据层）已完成并构建通过、已提交发版。下一步从 §5 的 v1.5 开始。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
+- **当前状态**：v1.5（无缝循环滚动 + 方向模型简化）已完成并构建通过、已提交发版。下一步从 §5 的 v1.6（分享/导入）开始。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
 - **工作方式**：练习项目，常用"AI 生成一遍 + 手写一遍"的方式写重复页面；重复练手代码放 `features/practice_xxx/`，遵守架构约定，废弃整目录删除。
 
 ## 2. 必读文档（按顺序）
@@ -61,6 +61,8 @@ harmony/entry/src/main/ets/
 | 库页选配置走 `pop(result)` + `onPop` 回调（v1.4） | 配置对象随路由栈回传，不引入全局状态；模板与库记录同一通道 |
 | 移动端目录 `mobile/` → `harmony/`（2026-11-21） | 目录名与端技术栈对齐（harmony 即 HarmonyOS 端），消除"mobile"语义模糊；`git mv` 保留历史 |
 | 初始结构规范（2026-11-21）：工程目录 `web` / `server` / `harmony`，文档包 `docs/<端>/` 同名归档 | 三端命名统一；docs 按端分文件夹，端文档不再散落 `docs/` 根（architecture.md → `docs/harmony/`，web/server 文档随开工补充） |
+| 无缝循环用多副本循环带（v1.5） | 单文本"滚出再进入"必有空窗；渲染 N 个相同副本、循环节宽 = 文字宽 + 间距、偏移取模环绕，副本依次接替即首尾相接；副本数按屏幕宽度动态计算，横竖屏切换自动重建 |
+| 删除上下滚动方向，横竖屏由展示模式区分（v1.5） | 上下滚动本质是横屏下的左右滚动，属概念冗余；方向只留左/右/静止，展示模式（竖屏/横屏）决定播放页屏幕方向；旧存量数据 up/down 经反序列化白名单回退默认 left |
 
 ## 4. 开发与发布流程
 
@@ -78,17 +80,17 @@ devecocli run --skip-build                  # 运行到设备/模拟器
 **离"能用"的核心差距**：① 无分享/导入（口令/二维码），弹幕库只能本机自用 ② 留存点弱（模板已内置，但无用户自定义模板）③ 亮处可读性的底色块/亮度控制未做。
 
 ```
-v1.5  分享/导入 + 桌面卡片（口令/二维码导入，FormExtensionAbility 卡片）
+v1.6  分享/导入 + 桌面卡片（口令/二维码导入，FormExtensionAbility 卡片）
       - 分享落地页可落 web/（当前预留空壳）
       - 口令编码：DanmakuSettings → base64/JSON 压缩串，库页加「导入」入口
 
-v1.5+ 显示引擎增量（v1.3 未覆盖部分，随需排期）
+v1.6+ 显示引擎增量（v1.3 未覆盖部分，随需排期）
       - 底色块/半透明底：model 加 bgEnabled/bgOpacity
       - 动画扩展：跳动/呼吸（@ohos.curves + animateTo），闪烁已在 v1.3 落地
       - 播放时亮度拉满：window.setWindowScreenBrightness，退出恢复
       - 用户自定义模板（收藏的库记录可转模板）
 
-v1.6+ 云同步（弹幕库跨设备，可落 server/）
+v1.7+ 云同步（弹幕库跨设备，可落 server/）
       - 库表已 RDB 版本化（store.version），同步字段（uuid/deleted_at）在此版加
 
 v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，DistributedKVStore；deviceTypes 加 tablet）
@@ -113,3 +115,4 @@ v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，Dist
 | v1.2 | monorepo 结构统一（mobile / web / server / docs + 根级三文档）；版本号改两段式 v1.x（上限 999）；确定产品主线方向 |
 | v1.3 | 显示引擎补全：滚动方向扩至四向+静止（横竖屏均可滚动、方向可切换）、字体样式（斜体/窄体/等宽）、特效体系（发光/描边/闪烁，`effectVal` 单选取代 glowOn） |
 | v1.4 | 弹幕库 + 场景模板 + RDB：DanmakuLibraryRepository（RelationalStore 版本化）、弹幕库页（收藏/删除/套用）、内置 6 场景模板、编辑页保存到库与 onPop 配置回传 |
+| v1.5 | 无缝循环滚动（多副本循环带，首尾相接无空窗）+ 方向模型简化（删上下滚动，方向只留左/右/静止；「横屏播放」改「展示模式」竖屏/横屏 Chip） |

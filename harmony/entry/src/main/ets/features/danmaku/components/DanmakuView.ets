@@ -1,15 +1,14 @@
 /**
  * 弹幕滚动组件
- * Marquee 不支持 textShadow 阴影，故使用 Text + translate + 定时器实现自定义滚动，
- * 支持横向（左/右）与纵向（上/下）滚动、静止居中，
- * 以及字号/字重/字体样式/颜色/速度/彩虹色/特效（发光/描边/闪烁）全部设置实时生效。
+ * Marquee 不支持 textShadow 阴影，故使用 Text + translate + 定时器实现自定义滚动。
+ * 滚动为无缝循环带：渲染多个相同文本副本，副本间距 = 循环节宽（文字宽 + 间距），
+ * 偏移取模环绕后副本依次接替，视觉上首尾相接、永不出现空窗。
+ * 支持字号/字重/字体样式/颜色/速度/方向（左/右/静止）/彩虹色/特效（发光/描边/闪烁）实时生效。
  */
 import {
-  DIR_DOWN,
   DIR_LEFT,
   DIR_RIGHT,
   DIR_STATIC,
-  DIR_UP,
   EFFECT_BLINK,
   EFFECT_GLOW,
   EFFECT_OUTLINE,
@@ -29,6 +28,10 @@ const OUTLINE_OFFSET: number = 2;
 const OUTLINE_COLOR: string = '#FF000000';
 /** 无特效时的全透明阴影色 */
 const SHADOW_NONE: string = '#00000000';
+/** 循环副本数下限 */
+const MIN_COPIES: number = 2;
+/** 副本最小间距（vp），实际取 max(该值, 字号) */
+const MIN_SPACING: number = 24;
 
 @ComponentV2
 export struct DanmakuView {
@@ -44,34 +47,33 @@ export struct DanmakuView {
   @Param dmColor: string = '#FFFFFF';
   /** 滚动速度档位（1-10） */
   @Param dmSpeed: number = 4;
-  /** 滚动方向（左/右/上/下/静止） */
+  /** 滚动方向（左/右/静止） */
   @Param dmDirection: string = DIR_LEFT;
   /** 彩虹色开关 */
   @Param dmRainbow: boolean = false;
   /** 显示特效（无/发光/描边/闪烁） */
   @Param dmEffect: string = EFFECT_GLOW;
 
-  /** 当前水平偏移（vp），初始大数等待布局测量完成后初始化 */
-  @Local scrollOffsetX: number = 100000;
-  /** 当前垂直偏移（vp），初始大数等待布局测量完成后初始化 */
-  @Local scrollOffsetY: number = 100000;
+  /** 循环带当前偏移（vp），始终落在 [-loopWidthVp, 0) 区间 */
+  @Local scrollOffsetX: number = 0;
+  /** 循环节宽（vp）= 文字宽 + 副本间距 */
+  @Local loopWidthVp: number = 0;
+  /** 循环副本索引（数量按屏幕宽度覆盖需要动态计算） */
+  @Local loopCopies: number[] = [0, 1];
   /** 彩虹色当前色相（0-360） */
   @Local rainbowHue: number = 0;
   /** 闪烁特效当前透明度 */
   @Local blinkAlpha: number = 1;
 
   private timerId: number = -1;
-  private scrollStarted: boolean = false;
   private containerWidthVp: number = 0;
-  private containerHeightVp: number = 0;
   private textWidthVp: number = 0;
-  private textHeightVp: number = 0;
   private tickCount: number = 0;
 
-  /** 方向切换时重置滚动，等待按新方向重新初始化偏移 */
+  /** 方向切换时重建循环带 */
   @Monitor('dmDirection')
   onDirectionChange(): void {
-    this.scrollStarted = false;
+    this.initLoop();
   }
 
   aboutToAppear(): void {
@@ -88,50 +90,21 @@ export struct DanmakuView {
       } else {
         this.blinkAlpha = 1;
       }
-      if (this.dmDirection === DIR_STATIC) {
-        return;
-      }
-      // 布局测量完成后再开始滚动
-      if (!this.scrollStarted) {
-        if (this.isVertical()) {
-          if (this.containerHeightVp <= 0 || this.textHeightVp <= 0) {
-            return;
-          }
-          this.scrollStarted = true;
-          this.scrollOffsetY = this.dmDirection === DIR_DOWN ? -this.textHeightVp : this.containerHeightVp;
-          return;
-        }
-        if (this.containerWidthVp <= 0 || this.textWidthVp <= 0) {
-          return;
-        }
-        this.scrollStarted = true;
-        this.scrollOffsetX = this.dmDirection === DIR_RIGHT ? -this.textWidthVp : this.containerWidthVp;
+      if (this.dmDirection === DIR_STATIC || this.loopWidthVp <= 0) {
         return;
       }
       const step: number = this.dmSpeed * SPEED_FACTOR;
       if (this.dmDirection === DIR_LEFT) {
+        // 向左滚动：偏移负向移动，越界后从循环节尾接续，副本依次接替形成无缝循环
         this.scrollOffsetX -= step;
-        // 完全滚出左侧后重置到容器右侧，无限循环
-        if (this.scrollOffsetX <= -this.textWidthVp) {
-          this.scrollOffsetX = this.containerWidthVp;
+        if (this.scrollOffsetX < -this.loopWidthVp) {
+          this.scrollOffsetX += this.loopWidthVp;
         }
-      } else if (this.dmDirection === DIR_RIGHT) {
+      } else {
+        // 向右滚动：偏移正向移动，到 0 后回绕到循环节首
         this.scrollOffsetX += step;
-        // 完全滚出右侧后重置到容器左侧，无限循环
-        if (this.scrollOffsetX >= this.containerWidthVp) {
-          this.scrollOffsetX = -this.textWidthVp;
-        }
-      } else if (this.dmDirection === DIR_UP) {
-        this.scrollOffsetY -= step;
-        // 完全滚出顶部后重置到容器底部，无限循环
-        if (this.scrollOffsetY <= -this.textHeightVp) {
-          this.scrollOffsetY = this.containerHeightVp;
-        }
-      } else if (this.dmDirection === DIR_DOWN) {
-        this.scrollOffsetY += step;
-        // 完全滚出底部后重置到容器顶部，无限循环
-        if (this.scrollOffsetY >= this.containerHeightVp) {
-          this.scrollOffsetY = -this.textHeightVp;
+        if (this.scrollOffsetX >= 0) {
+          this.scrollOffsetX -= this.loopWidthVp;
         }
       }
     }, TICK_MS);
@@ -144,9 +117,33 @@ export struct DanmakuView {
     }
   }
 
-  /** 是否纵向滚动（上/下） */
-  isVertical(): boolean {
-    return this.dmDirection === DIR_UP || this.dmDirection === DIR_DOWN;
+  /**
+   * 初始化/重建循环带：文字与容器测量完成后调用。
+   * 副本数按"覆盖屏幕 + 两端各留一个循环节"计算；初始偏移使文字右缘贴屏幕左缘，
+   * 滚动一开始即有内容进入视野。
+   */
+  initLoop(): void {
+    if (this.textWidthVp <= 0 || this.containerWidthVp <= 0) {
+      return;
+    }
+    const spacing: number = Math.max(MIN_SPACING, this.dmFontSize);
+    const loopWidth: number = this.textWidthVp + spacing;
+    const need: number = Math.max(MIN_COPIES,
+      Math.ceil((this.containerWidthVp + loopWidth) / loopWidth) + 1);
+    if (need !== this.loopCopies.length) {
+      const indexes: number[] = [];
+      for (let i: number = 0; i < need; i++) {
+        indexes.push(i);
+      }
+      this.loopCopies = indexes;
+    }
+    this.loopWidthVp = loopWidth;
+    this.scrollOffsetX = -this.textWidthVp;
+  }
+
+  /** 第 idx 个副本的水平位置：基础偏移 + idx 个循环节宽 */
+  copyX(idx: number): number {
+    return this.scrollOffsetX + idx * this.loopWidthVp;
   }
 
   /** 当前文字颜色：彩虹模式按色相轮换，否则使用选定颜色 */
@@ -188,19 +185,9 @@ export struct DanmakuView {
     return 'HarmonyOS Sans';
   }
 
-  /** 文字水平位移：静止与纵向滚动时不位移 */
-  translateX(): number {
-    return this.dmDirection === DIR_STATIC || this.isVertical() ? 0 : this.scrollOffsetX;
-  }
-
-  /** 文字垂直位移：横向滚动与静止时不位移 */
-  translateY(): number {
-    return this.isVertical() ? this.scrollOffsetY : 0;
-  }
-
-  /** 文字排布：静止与纵向滚动时水平居中，横向滚动从起点开始 */
+  /** 文字排布：静止居中，滚动从起点开始 */
   contentAlign(): FlexAlign {
-    return this.dmDirection === DIR_STATIC || this.isVertical() ? FlexAlign.Center : FlexAlign.Start;
+    return this.dmDirection === DIR_STATIC ? FlexAlign.Center : FlexAlign.Start;
   }
 
   /** 描边阴影组：四正四斜共 8 向硬阴影环绕文字形成描边 */
@@ -255,21 +242,38 @@ export struct DanmakuView {
 
   build() {
     Row() {
-      Text(this.dmText)
-        .fontSize(this.dmFontSize)
-        .fontColor(this.currentColor())
-        .fontWeight(this.dmFontWeight)
-        .fontStyle(this.textFontStyle())
-        .fontFamily(this.textFontFamily())
-        .maxLines(1)
-        .opacity(this.blinkAlpha)
-        .textShadow(this.buildTextShadow())
-        .translate({ x: this.translateX(), y: this.translateY() })
-        .onAreaChange((oldArea: Area, newArea: Area) => {
-          // 测量文字实际宽高（px 转 vp）
-          this.textWidthVp = this.getUIContext().px2vp(Number(newArea.width));
-          this.textHeightVp = this.getUIContext().px2vp(Number(newArea.height));
-        })
+      if (this.dmDirection === DIR_STATIC) {
+        Text(this.dmText)
+          .fontSize(this.dmFontSize)
+          .fontColor(this.currentColor())
+          .fontWeight(this.dmFontWeight)
+          .fontStyle(this.textFontStyle())
+          .fontFamily(this.textFontFamily())
+          .maxLines(1)
+          .opacity(this.blinkAlpha)
+          .textShadow(this.buildTextShadow())
+      } else {
+        ForEach(this.loopCopies, (idx: number) => {
+          Text(this.dmText)
+            .fontSize(this.dmFontSize)
+            .fontColor(this.currentColor())
+            .fontWeight(this.dmFontWeight)
+            .fontStyle(this.textFontStyle())
+            .fontFamily(this.textFontFamily())
+            .maxLines(1)
+            .opacity(this.blinkAlpha)
+            .textShadow(this.buildTextShadow())
+            .translate({ x: this.copyX(idx) })
+            .onAreaChange((oldArea: Area, newArea: Area) => {
+              // 测量文字实际宽度（px 转 vp），变化时重建循环带
+              const widthVp: number = this.getUIContext().px2vp(Number(newArea.width));
+              if (widthVp !== this.textWidthVp) {
+                this.textWidthVp = widthVp;
+                this.initLoop();
+              }
+            })
+        }, (idx: number) => idx.toString())
+      }
     }
     .width('100%')
     .height('100%')
@@ -277,9 +281,12 @@ export struct DanmakuView {
     .alignItems(VerticalAlign.Center)
     .clip(true)
     .onAreaChange((oldArea: Area, newArea: Area) => {
-      // 测量容器宽高（px 转 vp）
-      this.containerWidthVp = this.getUIContext().px2vp(Number(newArea.width));
-      this.containerHeightVp = this.getUIContext().px2vp(Number(newArea.height));
+      // 测量容器宽度（px 转 vp），变化时重建循环带（如横竖屏切换）
+      const widthVp: number = this.getUIContext().px2vp(Number(newArea.width));
+      if (widthVp !== this.containerWidthVp) {
+        this.containerWidthVp = widthVp;
+        this.initLoop();
+      }
     })
   }
 }

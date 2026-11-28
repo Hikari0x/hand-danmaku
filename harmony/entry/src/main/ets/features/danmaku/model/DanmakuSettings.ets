@@ -55,4 +55,8 @@ export class DanmakuSettings {
   effectVal: string = EFFECT_GLOW;
   /** 横屏播放开关 */
   landscapeOn: boolean = false;
+  /** 横屏满屏：播放时按屏幕高度自动放大字号（编辑预览不放大） */
+  autoFitOn: boolean = false;
+  /** 镜像显示：文字左右翻转，适合隔着玻璃或在车外/窗外观看 */
+  mirrorOn: boolean = false;
 }

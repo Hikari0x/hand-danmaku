@@ -55,6 +55,13 @@ export struct DanmakuView {
   @Param dmRainbow: boolean = false;
   /** 显示特效（无/发光/描边/闪烁） */
   @Param dmEffect: string = EFFECT_GLOW;
+  /** 横屏满屏：按容器高度自动放大字号，仅在播放页传入 */
+  @Param dmAutoFit: boolean = false;
+  /** 镜像显示：文字左右翻转 */
+  @Param dmMirror: boolean = false;
+
+  /** 实际渲染字号（fp）：横屏满屏开启时按容器高度放大 */
+  @Local effectiveFontSizeVp: number = 48;
 
   /** 循环带当前偏移（vp），向左滚动落在 [-loopWidthVp, 0)，向右滚动落在 (-loopWidthVp, 0] */
   @Local scrollOffsetX: number = 0;
@@ -71,16 +78,45 @@ export struct DanmakuView {
 
   private timerId: number = -1;
   private containerWidthVp: number = 0;
+  private containerHeightVp: number = 0;
   private textWidthVp: number = 0;
   private tickCount: number = 0;
 
-  /** 方向切换时重建循环带 */
+  /** 方向切换时重建循环带并重算字号 */
   @Monitor('dmDirection')
   onDirectionChange(): void {
+    this.updateEffectiveFontSize();
     this.initLoop();
   }
 
+  /** 字号变化时重算实际渲染字号 */
+  @Monitor('dmFontSize')
+  onFontSizeChange(): void {
+    this.updateEffectiveFontSize();
+  }
+
+  /** 满屏开关变化时重算实际渲染字号 */
+  @Monitor('dmAutoFit')
+  onAutoFitChange(): void {
+    this.updateEffectiveFontSize();
+  }
+
+  /**
+   * 横屏满屏：让字高接近屏幕高度的固定比例（静止 60%、滚动 50%），
+   * 用户设定字号作为下限，只放大不缩小，避免精心调好的小字被改小。
+   */
+  private updateEffectiveFontSize(): void {
+    if (!this.dmAutoFit || this.containerHeightVp <= 0) {
+      this.effectiveFontSizeVp = this.dmFontSize;
+      return;
+    }
+    const ratio: number = this.dmDirection === DIR_STATIC ? 0.6 : 0.5;
+    const fitSize: number = Math.floor(this.containerHeightVp * ratio);
+    this.effectiveFontSizeVp = Math.max(this.dmFontSize, Math.min(300, Math.max(16, fitSize)));
+  }
+
   aboutToAppear(): void {
+    this.updateEffectiveFontSize();
     this.timerId = setInterval(() => {
       this.tickCount++;
       // 彩虹模式：色相持续轮换
@@ -130,7 +166,7 @@ export struct DanmakuView {
     if (this.textWidthVp <= 0 || this.containerWidthVp <= 0) {
       return;
     }
-    const spacing: number = Math.max(MIN_SPACING, this.dmFontSize);
+    const spacing: number = Math.max(MIN_SPACING, this.effectiveFontSizeVp);
     const loopWidth: number = this.textWidthVp + spacing;
     const need: number = Math.max(MIN_COPIES,
       Math.ceil((this.containerWidthVp + loopWidth) / loopWidth) + 1);
@@ -245,7 +281,7 @@ export struct DanmakuView {
     Row() {
       if (this.dmDirection === DIR_STATIC) {
         Text(this.dmText)
-          .fontSize(this.dmFontSize)
+          .fontSize(this.effectiveFontSizeVp)
           .fontColor(this.currentColor())
           .fontWeight(this.dmFontWeight)
           .fontStyle(this.textFontStyle())
@@ -259,7 +295,7 @@ export struct DanmakuView {
         Row({ space: this.bandSpacingVp }) {
           ForEach(this.loopCopies, (idx: number) => {
             Text(this.dmText)
-              .fontSize(this.dmFontSize)
+              .fontSize(this.effectiveFontSizeVp)
               .fontColor(this.currentColor())
               .fontWeight(this.dmFontWeight)
               .fontStyle(this.textFontStyle())
@@ -285,9 +321,15 @@ export struct DanmakuView {
     .justifyContent(this.contentAlign())
     .alignItems(VerticalAlign.Center)
     .clip(true)
+    .scale({ x: this.dmMirror ? -1 : 1, y: 1 })
     .onAreaChange((oldArea: Area, newArea: Area) => {
-      // Area 单位为 vp，直接测量容器宽度，变化时重建循环带（如横竖屏切换）
+      // Area 单位为 vp，直接测量容器尺寸，变化时重建循环带（如横竖屏切换）
       const widthVp: number = Number(newArea.width);
+      const heightVp: number = Number(newArea.height);
+      if (heightVp > 0 && heightVp !== this.containerHeightVp) {
+        this.containerHeightVp = heightVp;
+        this.updateEffectiveFontSize();
+      }
       if (widthVp > 0 && widthVp !== this.containerWidthVp) {
         this.containerWidthVp = widthVp;
         this.initLoop();

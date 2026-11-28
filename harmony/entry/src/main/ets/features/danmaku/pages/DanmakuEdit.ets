@@ -2,7 +2,7 @@
  * 手持弹幕编辑页（应用首页内容）
  * 1. 顶部弹幕滚动实时预览；
  * 2. 弹幕内容输入（最多 30 字）；
- * 3. 显示设置：字号、字重、字体样式、滚动方向（左/右/静止）、速度、颜色（含彩虹色）、特效、展示模式（竖屏/横屏）；
+ * 3. 显示设置：字号、字重、字体样式、滚动方向（左/右/静止）、速度、颜色（含彩虹色）、特效、展示模式（竖屏/横屏）、横屏满屏、镜像；
  * 4. 底部“显示弹幕”按钮，携带配置进入全屏播放页；
  * 5. 配置经 DanmakuRepository 持久化，下次启动自动恢复。
  */
@@ -55,6 +55,10 @@ export struct DanmakuEdit {
   @Local effectVal: string = EFFECT_GLOW;
   /** 横屏播放开关 */
   @Local landscapeOn: boolean = false;
+  /** 横屏满屏：播放时按屏幕高度放大字号 */
+  @Local autoFitOn: boolean = false;
+  /** 镜像显示：文字左右翻转 */
+  @Local mirrorOn: boolean = false;
 
   /** 宿主 Navigation 的路由栈，由入口壳注入 */
   @Param editStack: NavPathStack = new NavPathStack();
@@ -80,6 +84,8 @@ export struct DanmakuEdit {
     this.rainbowOn = saved.rainbowOn;
     this.effectVal = saved.effectVal;
     this.landscapeOn = saved.landscapeOn;
+    this.autoFitOn = saved.autoFitOn;
+    this.mirrorOn = saved.mirrorOn;
   }
 
   /** 预览文案：未输入内容时显示占位提示 */
@@ -100,6 +106,8 @@ export struct DanmakuEdit {
     cfg.rainbowOn = this.rainbowOn;
     cfg.effectVal = this.effectVal;
     cfg.landscapeOn = this.landscapeOn;
+    cfg.autoFitOn = this.autoFitOn;
+    cfg.mirrorOn = this.mirrorOn;
     return cfg;
   }
 
@@ -145,6 +153,8 @@ export struct DanmakuEdit {
     this.rainbowOn = cfg.rainbowOn;
     this.effectVal = cfg.effectVal;
     this.landscapeOn = cfg.landscapeOn;
+    this.autoFitOn = cfg.autoFitOn;
+    this.mirrorOn = cfg.mirrorOn;
   }
 
   build() {
@@ -433,6 +443,28 @@ export struct DanmakuEdit {
                   chipOn: this.landscapeOn,
                   onChipClick: () => {
                     this.landscapeOn = true;
+                  }
+                })
+              }
+              .layoutWeight(1)
+              .justifyContent(FlexAlign.End)
+            }
+
+            // 横屏增强：满屏（播放时按屏幕高度放大字号）/ 镜像（左右翻转）
+            SettingRow({ rowLabel: '横屏增强' }) {
+              Row({ space: 10 }) {
+                Chip({
+                  label: '满屏',
+                  chipOn: this.autoFitOn,
+                  onChipClick: () => {
+                    this.autoFitOn = !this.autoFitOn;
+                  }
+                })
+                Chip({
+                  label: '镜像',
+                  chipOn: this.mirrorOn,
+                  onChipClick: () => {
+                    this.mirrorOn = !this.mirrorOn;
                   }
                 })
               }

@@ -11,14 +11,14 @@ pages/Index.ets（入口壳）
 features/*（业务层：pages / components / model / data）
       │ 只允许向下依赖
       ▼
-core/*（基础设施：log / theme / ui）
+core/*（基础设施：log / theme / ui / window）
 ```
 
 硬性规则：
 
 1. **core 永不 import features**，feature 之间**永不互相 import**。需要跨 feature 复用的东西，说明它属于 core，下沉即可。
 2. **入口壳不放业务**：`pages/Index.ets` 只保留 `Navigation` 宿主和首页内容挂载；页面内容一律来自 `features/`。
-3. **页面不直接接触存储/系统 API**：数据读写走 `features/<name>/data/XxxRepository`，UI 只认模型类。换存储（preferences → RDB → 云同步）只改 Repository。
+3. **页面不直接接触存储/系统 API**：数据读写走 `features/<name>/data/XxxRepository`，窗口类系统能力走 `core/window/PlayWindowManager`，UI 只认模型类。换存储（preferences → RDB → 云同步）只改 Repository。
 
 ## 各层约定
 
@@ -38,6 +38,12 @@ core/*（基础设施：log / theme / ui）
 
 - 统一 `Logger.info/warn/error(TAG, msg)`，文件顶部定义 `const LOG_TAG`
 - 禁止直接 import hilog、禁止每个文件自定义 DOMAIN
+
+### core/window — 播放窗口能力
+
+- `PlayWindowManager` 统一处理播放期窗口状态：沉浸式全屏、隐藏/恢复系统栏、屏幕常亮、亮度拉满与恢复、屏幕方向。
+- 每项窗口调用独立 try/catch，任一失败不阻断其他项；进入时记录原始亮度，退出时逐项恢复，禁止把全屏/高亮状态泄漏到编辑页。
+- 页面只调 `enter / reapply / restore`，不得直接 import `window` 或自行操作窗口属性。
 
 ### features/<name> — 业务模块
 

@@ -1,6 +1,6 @@
 # 工作交接文档
 
-> 最后更新：2026-11-23 · 对应版本：v1.6（tag 与 `harmony/AppScope/app.json5` versionName 同步）
+> 最后更新：2026-11-28 · 对应版本：v1.7（已打 tag，与 `harmony/AppScope/app.json5` versionName 同步）
 
 ## 1. 项目概况
 
@@ -10,7 +10,7 @@
 - **项目名**：hand-danmaku（原 HarmonyAi，2026-11-21 更名，仓库简介同步改写）
 - **仓库**：https://cnb.cool/Hikari0x/hand-danmaku（remote 名 `cnb`，main 分支；平台更名后若本地推送失败，执行 `git remote set-url cnb https://cnb.cool/Hikari0x/hand-danmaku.git`）
 - **仓库结构**：monorepo——`harmony/`（鸿蒙移动端工程，唯一实际开发端）、`web/`（前端，预留空壳）、`server/`（后端，预留空壳）、`docs/`（文档包，按端归档 `docs/<端>/`：harmony / web / server）、根级 README / CHANGELOG / HANDOVER / .gitignore
-- **当前状态**：v1.6（v1.5 缺陷修复：循环带测量/定位、横屏健壮性、字号上限 300）已完成并构建通过、已提交发版。下一步从 §5 的 v1.7（分享/导入）开始。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
+- **当前状态**：v1.7（横屏播放体验增强）已构建通过、HarmonyOS 模拟器验证横屏/全屏/亮度/镜像/满屏，并已提交打 tag（本地，未推送）；v1.6 及之前已发版。下一步继续 §5 的 v1.8 分享/导入。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
 - **工作方式**：练习项目，常用"AI 生成一遍 + 手写一遍"的方式写重复页面；重复练手代码放 `features/practice_xxx/`，遵守架构约定，废弃整目录删除。
 
 ## 2. 必读文档（按顺序）
@@ -29,6 +29,7 @@ harmony/entry/src/main/ets/
 ├── core/                  # 基础设施（禁止 import features）
 │   ├── log/Logger.ets
 │   ├── theme/AppTheme.ets # 主题 Token，颜色在 resources color.json（base/dark）
+│   ├── window/PlayWindowManager.ets # 全屏/系统栏/常亮/亮度/方向统一管理
 │   └── ui/                # Chip / ColorSwatch / PrimaryButton / SettingRow
 ├── features/danmaku/      # 唯一业务模块
 │   ├── model/DanmakuSettings.ets      # 单条配置 + 方向/样式/特效常量
@@ -65,6 +66,9 @@ harmony/entry/src/main/ets/
 | 删除上下滚动方向，横竖屏由展示模式区分（v1.5） | 上下滚动本质是横屏下的左右滚动，属概念冗余；方向只留左/右/静止，展示模式（竖屏/横屏）决定播放页屏幕方向；旧存量数据 up/down 经反序列化白名单回退默认 left |
 | 屏幕常亮与方向设置拆分独立 try（v1.6） | 两者原同处一个 try，任一失败连带跳过另一个；拆分后互不阻断，方向失败日志升级 error 便于定位 |
 | 字号上限 300（v1.6） | 96 拉满也无法铺满屏幕；300 下短文本可达满屏效果，弹幕库校验范围同步放宽 |
+| 播放期窗口能力下沉 `core/window/PlayWindowManager`（v1.7） | 原「横屏」只设方向，未隐藏系统栏、未全屏布局、未提升亮度且退出不恢复；市场同类应用均已解决。集中管理后可逐项恢复，避免状态泄漏到编辑页 |
+| 横屏满屏按容器高度放大字号（v1.7） | 横屏屏幕更宽更矮，固定 fp 字号显得小；按容器高度取 50%（滚动）/60%（静止），用户字号作为下限只放大不缩小；仅在播放页生效，不影响编辑预览 |
+| 镜像显示 `mirrorOn`（v1.7） | 市场常见能力：隔着玻璃/车窗外观看需左右翻转文字；用组件 scale(x:-1) 实现，不引入第二套布局 |
 
 ## 4. 开发与发布流程
 
@@ -82,15 +86,19 @@ devecocli run --skip-build                  # 运行到设备/模拟器
 **离"能用"的核心差距**：① 无分享/导入（口令/二维码），弹幕库只能本机自用 ② 留存点弱（模板已内置，但无用户自定义模板）③ 亮处可读性的底色块/亮度控制未做。
 
 ```
-v1.7  分享/导入 + 桌面卡片（口令/二维码导入，FormExtensionAbility 卡片）
+v1.7  横屏播放体验增强（已完成，模拟器验证通过，已打 tag）
+      - 沉浸式全屏 + 隐藏系统栏 + 屏幕常亮 + 亮度拉满，退出逐项恢复（core/window/PlayWindowManager）
+      - 横屏满屏字号（按容器高度自适应）+ 镜像显示；model/preferences/RDB 反序列化白名单已同步
+
+v1.8  分享/导入 + 桌面卡片（口令/二维码导入，FormExtensionAbility 卡片）
       - 分享落地页可落 web/（当前预留空壳）
       - 口令编码：DanmakuSettings → base64/JSON 压缩串，库页加「导入」入口
 
-v1.7+ 显示引擎增量（v1.3 未覆盖部分，随需排期）
+v1.8+ 显示引擎增量（v1.3 未覆盖部分，随需排期）
       - 底色块/半透明底：model 加 bgEnabled/bgOpacity
       - 动画扩展：跳动/呼吸（@ohos.curves + animateTo），闪烁已在 v1.3 落地
-      - 播放时亮度拉满：window.setWindowScreenBrightness，退出恢复
       - 用户自定义模板（收藏的库记录可转模板）
+      - 注：播放时亮度拉满与退出恢复已在 v1.7 落地
 
 v1.8+ 云同步（弹幕库跨设备，可落 server/）
       - 库表已 RDB 版本化（store.version），同步字段（uuid/deleted_at）在此版加
@@ -113,6 +121,7 @@ v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，Dist
 
 | 版本 | 内容 |
 |---|---|
+| v1.7（模拟器验证通过，已打 tag） | 横屏播放体验增强：沉浸全屏 + 隐藏系统栏 + 亮度管理与恢复、横屏满屏字号、镜像显示；窗口能力下沉 core/window |
 | v1.0（原 v1.0.0） | 手持弹幕初始版本（编辑页 + 播放页 + preferences 持久化） |
 | v1.1（原 v1.1.0） | 企业级分层改造：core/features 分层、主题 Token、通用组件、Repository、V2 状态、路由命名空间、三份文档 |
 | v1.2 | monorepo 结构统一（mobile / web / server / docs + 根级三文档）；版本号改两段式 v1.x（上限 999）；确定产品主线方向 |

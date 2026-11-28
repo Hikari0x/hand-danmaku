@@ -1,17 +1,15 @@
 /**
  * 全屏弹幕播放页（路由：danmaku_play）
- * 1. 接收编辑页传入的弹幕配置，全屏黑底展示；
- * 2. 播放期间保持屏幕常亮，按配置切换横竖屏；
- * 3. 轻触屏幕任意位置返回编辑页。
+ * 1. 接收编辑页传入的弹幕配置，沉浸式全屏黑底展示；
+ * 2. 播放期间屏幕常亮、亮度拉满、按配置切换横竖屏，退出时逐项恢复；
+ * 3. 横屏满屏时按屏幕高度自动放大字号，支持镜像显示；
+ * 4. 轻触屏幕任意位置返回编辑页。
  */
-import { window } from '@kit.ArkUI';
-import { BusinessError } from '@kit.BasicServicesKit';
-import { Logger } from '../../../core/log/Logger';
 import { AppTheme } from '../../../core/theme/AppTheme';
+import { PlayWindowManager } from '../../../core/window/PlayWindowManager';
 import { DanmakuView } from '../components/DanmakuView';
 import { DanmakuSettings } from '../model/DanmakuSettings';
 
-const LOG_TAG: string = 'DanmakuPlay';
 const HINT_DURATION_MS: number = 3000;
 
 @ComponentV2
@@ -23,13 +21,16 @@ export struct DanmakuPlay {
 
   private navPathStack: NavPathStack = new NavPathStack();
   private hintTimerId: number = -1;
+  private windowManager: PlayWindowManager = new PlayWindowManager();
+  /** onReady 拿到的宿主上下文，供 onShown 重申窗口状态使用 */
+  private hostCtx: Context | null = null;
 
   aboutToDisappear(): void {
     if (this.hintTimerId !== -1) {
       clearTimeout(this.hintTimerId);
       this.hintTimerId = -1;
     }
-    this.restoreWindowSettings();
+    this.windowManager.restore();
   }
 
   /** 播放文案：空文本时显示占位提示 */
@@ -37,59 +38,22 @@ export struct DanmakuPlay {
     return this.cfg.text === '' ? '请输入弹幕内容' : this.cfg.text;
   }
 
-  /** 播放期间保持屏幕常亮，按配置切换横竖屏 */
-  async applyWindowSettings(): Promise<void> {
+  /** 进入播放：由 PlayWindowManager 统一处理全屏、系统栏、常亮、亮度与方向 */
+  private async applyWindowSettings(): Promise<void> {
     const hostCtx = this.getUIContext().getHostContext();
     if (hostCtx === null || hostCtx === undefined) {
       return;
     }
-    try {
-      const win: window.Window = await window.getLastWindow(hostCtx);
-      await win.setWindowKeepScreenOn(true);
-    } catch (err) {
-      const e = err as BusinessError;
-      Logger.warn(LOG_TAG, `keep screen on failed: ${e.code} ${e.message}`);
-    }
-    await this.applyOrientation();
+    this.hostCtx = hostCtx;
+    await this.windowManager.enter(hostCtx, this.cfg.landscapeOn);
   }
 
-  /** 按配置切换窗口方向；与常亮拆分独立调用，常亮失败不阻断横竖屏切换 */
-  async applyOrientation(): Promise<void> {
-    const hostCtx = this.getUIContext().getHostContext();
-    if (hostCtx === null || hostCtx === undefined) {
+  /** 页面再次显示时重申播放态，避免退后台后系统栏/亮度恢复 */
+  private reapplyWindowSettings(): void {
+    if (this.hostCtx === null) {
       return;
     }
-    try {
-      const win: window.Window = await window.getLastWindow(hostCtx);
-      await win.setPreferredOrientation(
-        this.cfg.landscapeOn ? window.Orientation.LANDSCAPE : window.Orientation.UNSPECIFIED
-      );
-    } catch (err) {
-      const e = err as BusinessError;
-      Logger.error(LOG_TAG, `set preferred orientation failed: ${e.code} ${e.message}`);
-    }
-  }
-
-  /** 退出播放时恢复屏幕常亮与窗口方向 */
-  async restoreWindowSettings(): Promise<void> {
-    const hostCtx = this.getUIContext().getHostContext();
-    if (hostCtx === null || hostCtx === undefined) {
-      return;
-    }
-    try {
-      const win: window.Window = await window.getLastWindow(hostCtx);
-      await win.setWindowKeepScreenOn(false);
-    } catch (err) {
-      const e = err as BusinessError;
-      Logger.warn(LOG_TAG, `restore keep screen on failed: ${e.code} ${e.message}`);
-    }
-    try {
-      const win: window.Window = await window.getLastWindow(hostCtx);
-      await win.setPreferredOrientation(window.Orientation.UNSPECIFIED);
-    } catch (err) {
-      const e = err as BusinessError;
-      Logger.warn(LOG_TAG, `restore orientation failed: ${e.code} ${e.message}`);
-    }
+    this.windowManager.reapply(this.hostCtx, this.cfg.landscapeOn);
   }
 
   build() {
@@ -104,7 +68,9 @@ export struct DanmakuPlay {
           dmSpeed: this.cfg.speedVal,
           dmDirection: this.cfg.direction,
           dmRainbow: this.cfg.rainbowOn,
-          dmEffect: this.cfg.effectVal
+          dmEffect: this.cfg.effectVal,
+          dmAutoFit: this.cfg.autoFitOn && this.cfg.landscapeOn,
+          dmMirror: this.cfg.mirrorOn
         })
 
         if (this.hintVisible) {
@@ -137,8 +103,12 @@ export struct DanmakuPlay {
       }, HINT_DURATION_MS);
     })
     .onShown(() => {
-      // 每次页面显示时重申窗口方向，避免 onReady 阶段竞态丢失横屏设置
-      this.applyOrientation();
+      // 每次页面显示时重申播放态，避免 onReady 阶段竞态丢失横屏设置
+      this.reapplyWindowSettings();
+    })
+    .onHidden(() => {
+      // 退到后台或被遮挡时先恢复系统状态，回到页面再由 onShown 重新应用
+      this.windowManager.restore();
     })
     .onClick(() => {
       // 轻触屏幕任意位置返回编辑页

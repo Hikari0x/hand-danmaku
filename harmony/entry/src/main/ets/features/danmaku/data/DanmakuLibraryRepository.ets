@@ -36,6 +36,8 @@ interface SettingsRaw {
   rainbowOn?: boolean;
   effectVal?: string;
   landscapeOn?: boolean;
+  autoFitOn?: boolean;
+  mirrorOn?: boolean;
 }
 
 /** 弹幕方向合法值集合（反序列化白名单，防脏数据；旧数据 up/down 回退默认） */
@@ -202,6 +204,12 @@ export class DanmakuLibraryRepository {
       }
       if (typeof raw.landscapeOn === 'boolean') {
         cfg.landscapeOn = raw.landscapeOn;
+      }
+      if (typeof raw.autoFitOn === 'boolean') {
+        cfg.autoFitOn = raw.autoFitOn;
+      }
+      if (typeof raw.mirrorOn === 'boolean') {
+        cfg.mirrorOn = raw.mirrorOn;
       }
     } catch (err) {
       Logger.warn(LOG_TAG, 'parse config json failed, fallback to default');

@@ -21,6 +21,8 @@ export class DanmakuRepository {
   private static readonly KEY_RAINBOW: string = 'rainbow';
   private static readonly KEY_EFFECT: string = 'effect';
   private static readonly KEY_LANDSCAPE: string = 'landscape';
+  private static readonly KEY_AUTO_FIT: string = 'autoFit';
+  private static readonly KEY_MIRROR: string = 'mirror';
 
   private store: preferences.Preferences | null = null;
 
@@ -50,6 +52,8 @@ export class DanmakuRepository {
     cfg.rainbowOn = DanmakuRepository.readBoolean(this.store, DanmakuRepository.KEY_RAINBOW, cfg.rainbowOn);
     cfg.effectVal = DanmakuRepository.readString(this.store, DanmakuRepository.KEY_EFFECT, cfg.effectVal);
     cfg.landscapeOn = DanmakuRepository.readBoolean(this.store, DanmakuRepository.KEY_LANDSCAPE, cfg.landscapeOn);
+    cfg.autoFitOn = DanmakuRepository.readBoolean(this.store, DanmakuRepository.KEY_AUTO_FIT, cfg.autoFitOn);
+    cfg.mirrorOn = DanmakuRepository.readBoolean(this.store, DanmakuRepository.KEY_MIRROR, cfg.mirrorOn);
     return cfg;
   }
 
@@ -69,6 +73,8 @@ export class DanmakuRepository {
       this.store.putSync(DanmakuRepository.KEY_RAINBOW, cfg.rainbowOn);
       this.store.putSync(DanmakuRepository.KEY_EFFECT, cfg.effectVal);
       this.store.putSync(DanmakuRepository.KEY_LANDSCAPE, cfg.landscapeOn);
+      this.store.putSync(DanmakuRepository.KEY_AUTO_FIT, cfg.autoFitOn);
+      this.store.putSync(DanmakuRepository.KEY_MIRROR, cfg.mirrorOn);
       this.store.flushSync();
       return true;
     } catch (err) {

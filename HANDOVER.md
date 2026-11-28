@@ -10,7 +10,7 @@
 - **项目名**：hand-danmaku（原 HarmonyAi，2026-11-21 更名，仓库简介同步改写）
 - **仓库**：https://cnb.cool/Hikari0x/hand-danmaku（remote 名 `cnb`，main 分支；平台更名后若本地推送失败，执行 `git remote set-url cnb https://cnb.cool/Hikari0x/hand-danmaku.git`）
 - **仓库结构**：monorepo——`harmony/`（鸿蒙移动端工程，唯一实际开发端）、`web/`（前端，预留空壳）、`server/`（后端，预留空壳）、`docs/`（文档包，按端归档 `docs/<端>/`：harmony / web / server）、根级 README / CHANGELOG / HANDOVER / .gitignore
-- **当前状态**：v1.7（横屏播放体验增强）已构建通过、HarmonyOS 模拟器验证横屏/全屏/亮度/镜像/满屏，并已提交打 tag（本地，未推送）；v1.6 及之前已发版。下一步继续 §5 的 v1.8 分享/导入。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
+- **当前状态**：v1.7（横屏播放体验增强）已构建通过、HarmonyOS 模拟器验证横屏/全屏/亮度/镜像/满屏，并已提交打 tag、推送至 cnb 远端；v1.6 及之前已发版。下一步继续 §5 的 v1.8 分享/导入。**离"能用"仍有差距**：分享/导入与留存点缺失（见 §5 路线图）。
 - **工作方式**：练习项目，常用"AI 生成一遍 + 手写一遍"的方式写重复页面；重复练手代码放 `features/practice_xxx/`，遵守架构约定，废弃整目录删除。
 
 ## 2. 必读文档（按顺序）

@@ -97,9 +97,9 @@ devecocli run --skip-build                 # 运行到已连接设备/模拟器
 - HarmonyOS 模拟器（如 Mate 90 Pro）可用 `Emulator -instance "Mate 90 Pro" -start/-screenshot/-click "x y"` 操作；hdc 文件通道在部分环境不可用，可用分段 base64 经 `hdc shell` 写入 HAP 后 `bm install -p`。
 - 签名未配置，构建出现 `Will skip sign` WARN 属已知项，真机安装需在 DevEco Studio 手动配置 signingConfigs。
 - 新增功能 5 步：建 `features/<name>/`（model → data → components → pages）→ V2 页面 + AppTheme/Logger/core-ui → 路由命名与 `router_map.json` 注册 → `devecocli check arkts` + `devecocli build` → `CHANGELOG.md` 追加条目。
-- 发版 5 步：`CHANGELOG.md` 顶部追加 → `harmony/AppScope/app.json5` 同步 `versionName`/`versionCode` → `devecocli build` 验证 → `git commit` → `git push cnb main --tags`。
+- 发版 5 步：`CHANGELOG.md` 顶部追加 → `harmony/AppScope/app.json5` 同步 `versionName`/`versionCode` → `devecocli build` 验证 → `git commit` → `git push origin main --tags`（origin 配了四个 pushurl，一条命令同步四端）。
 - 版本号两段式 `v1.x`（`x` 从 0 递增，上限 999，无修订号）；tag 与 `versionName` 一致。历史 tag `v1.0.0`/`v1.1.0` 和 `CHANGELOG` 中旧 `mobile/` 路径只作历史，不要照抄。
-- 提交遵循现有风格：`feat:` / `fix:` / `refactor:` / `docs:`，版本提交带 `(v1.x)`。
+- 提交格式由 `.githooks/commit-msg` 自动校验；新 clone 后先执行 `git config core.hooksPath .githooks` 启用（hook 不随仓库分发）。违规提交会被拦截并给出修正示例。
 
 ## 6. 练手约定
 

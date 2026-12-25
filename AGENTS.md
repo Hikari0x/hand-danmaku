@@ -81,6 +81,8 @@ features/<name>/         # 业务层，feature 之间禁止互相 import
 - 用 `Text + translate + setInterval` 自绘滚动（Marquee 不支持 textShadow），不要改成 Marquee。
 - 无缝循环靠多副本循环带：内层 `Row({ space })` 承载副本，副本节距 = 文字宽 + 间距 = 循环节宽；整条带单一 `translate` + 取模环绕。**副本不要单独 translate**，否则布局偏移与 translate 双重计入。
 - `onAreaChange` 返回的 `Area` 单位就是 **vp**，直接使用，**禁止 `px2vp` 换算**（v1.5 曾因此缩小约 3 倍）。
+- 每个循环副本的 `Text` 必须显式设置整句单行宽度并 `flexShrink(0)`：宽度由 `MeasureUtils.measureText` 测量（返回 **px**，需 `px2vp` 换算，与 `onAreaChange` 的 vp 相反），否则大字号下受父 `Row` 宽度与 `maxLines(1)` 约束会被裁成单字（300fp 曾导致「原神启动」只剩「原」字循环）。
+- 静止模式文本宽于容器时按测量宽度等比缩小字号，保证全文可见；不得靠容器裁切。
 - 屏幕常亮与方向设置拆成独立 `try`，任一失败不得阻断另一个；`onShown` 重申方向，规避 `onReady` 阶段竞态丢失。退出播放必须恢复常亮与方向。
 
 ## 5. 开发与发布流程

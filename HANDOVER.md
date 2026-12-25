@@ -1,6 +1,6 @@
 # 工作交接文档
 
-> 最后更新：2026-11-28 · 对应版本：v1.7（已打 tag，与 `harmony/AppScope/app.json5` versionName 同步）
+> 最后更新：2026-12-25 · 对应版本：v1.7（已打 tag，与 `harmony/AppScope/app.json5` versionName 同步；另有未发布的大字号文本截断修复）
 
 ## 1. 项目概况
 
@@ -114,7 +114,8 @@ v2.0  分布式双屏 + 平板适配（手机编辑、手表/平板显示，Dist
 - **浅色模式未适配**：color.json base/dark 同值，切浅色不会出错但观感未设计
 - **deviceTypes 只有 phone**：平板/折叠屏未适配
 - **DanmakuView 依赖 `setInterval` 驱动滚动**：精度受事件循环影响，做描边重构时可评估改 displaySync 帧回调
-- **`onAreaChange` 返回的 `Area` 单位是 vp**（v1.5 曾误做 `px2vp` 换算致测量缩小 3 倍，v1.6 已修）：后续任何组件测量直接用 Area 值，勿再转换单位
+- **`onAreaChange` 返回的 `Area` 单位是 vp**（v1.5 曾误做 `px2vp` 换算致测量缩小 3 倍，v1.6 已修）：后续任何组件测量直接用 Area 值，勿再转换单位；而 `MeasureUtils.measureText` 返回 **px**，用于计算整句文本宽度时必须 `px2vp`——两者单位相反，勿混用
+- **大字号文本宽度不能依赖 `onAreaChange` 反推**（2026-12-25 修复）：副本 `Text` 未设显式宽度时受父 `Row` 宽度与 `maxLines(1)` 约束，300fp 下「原神启动」被裁成约一字宽、循环带只剩首字；现改为 `MeasureUtils.measureText` 测量后 `.width()` + `.flexShrink(0)`，静止模式超宽则等比缩字
 - **EntryAbility/EntryBackupAbility 仍是模板代码**，hilog 直用未接 Logger，属可接受欠账
 
 ## 7. 版本历史摘要

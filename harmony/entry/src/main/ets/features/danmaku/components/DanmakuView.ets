@@ -4,7 +4,9 @@
  * 滚动为无缝循环带：内层 Row 渲染多个相同文本副本（Row space = 副本间距），
  * 副本节距 = 文字宽 + 间距 = 循环节宽，整条带 translate 偏移并在 [-循环节宽, 0) 内
  * 取模环绕，副本依次接替，首尾相接永无空窗。
- * 注意：onAreaChange 返回的 Area 单位为 vp，直接使用，无需 px2vp 换算。
+ * 文字宽度由 MeasureUtils.measureText 测量整句单行宽度（返回 px，需 px2vp 换算）并显式设置到每个副本，
+ * 避免大字号下 Text 受容器宽度约束与 maxLines(1) 截断、只显示首字；容器尺寸由 onAreaChange 测量，
+ * 其 Area 单位为 vp，直接使用，无需 px2vp 换算。
  * 支持字号/字重/字体样式/颜色/速度/方向（左/右/静止）/彩虹色/特效（发光/描边/闪烁）实时生效。
  */
 import {
@@ -34,6 +36,12 @@ const SHADOW_NONE: string = '#00000000';
 const MIN_COPIES: number = 2;
 /** 副本最小间距（vp），实际取 max(该值, 字号) */
 const MIN_SPACING: number = 24;
+/** 文本测量安全余量比例，覆盖字族/字重测量误差 */
+const TEXT_WIDTH_SLACK_RATIO: number = 0.05;
+/** 文本测量最小安全余量（vp） */
+const TEXT_WIDTH_SLACK_MIN: number = 8;
+/** 静止模式左右留白（vp） */
+const STATIC_PADDING: number = 8;
 
 @ComponentV2
 export struct DanmakuView {
@@ -65,6 +73,8 @@ export struct DanmakuView {
 
   /** 循环带当前偏移（vp），向左滚动落在 [-loopWidthVp, 0)，向右滚动落在 (-loopWidthVp, 0] */
   @Local scrollOffsetX: number = 0;
+  /** 完整单行文本宽度（vp），由文本测量得出并显式设置到副本，防止被容器宽度截断 */
+  @Local textWidthVp: number = 0;
   /** 循环节宽（vp）= 文字宽 + 副本间距 */
   @Local loopWidthVp: number = 0;
   /** 内层 Row 副本间距（vp） */
@@ -79,44 +89,100 @@ export struct DanmakuView {
   private timerId: number = -1;
   private containerWidthVp: number = 0;
   private containerHeightVp: number = 0;
-  private textWidthVp: number = 0;
   private tickCount: number = 0;
 
-  /** 方向切换时重建循环带并重算字号 */
+  /** 方向切换时重算字号、文本宽度与循环带 */
   @Monitor('dmDirection')
   onDirectionChange(): void {
-    this.updateEffectiveFontSize();
-    this.initLoop();
+    this.recalculateLayout();
   }
 
-  /** 字号变化时重算实际渲染字号 */
-  @Monitor('dmFontSize')
-  onFontSizeChange(): void {
-    this.updateEffectiveFontSize();
+  /** 文本/字号/字重/字体样式变化时重算文本宽度与循环带 */
+  @Monitor('dmText', 'dmFontSize', 'dmFontWeight', 'dmFontStyle')
+  onTextStyleChange(): void {
+    this.recalculateLayout();
   }
 
-  /** 满屏开关变化时重算实际渲染字号 */
+  /** 满屏开关变化时重算字号、文本宽度与循环带 */
   @Monitor('dmAutoFit')
   onAutoFitChange(): void {
-    this.updateEffectiveFontSize();
+    this.recalculateLayout();
+  }
+
+  /**
+   * 测量指定字号下完整单行文本宽度（px）。
+   * 额外取等宽字族结果兜底，覆盖窄体/等宽等字族测量偏差。
+   */
+  private measureTextPx(size: number, fontFamily: string): number {
+    return this.getUIContext().getMeasureUtils().measureText({
+      textContent: this.dmText,
+      fontSize: size,
+      fontWeight: this.dmFontWeight,
+      fontStyle: this.textFontStyle(),
+      fontFamily: fontFamily
+    });
+  }
+
+  /**
+   * 测量指定字号下完整单行文本宽度（vp）。
+   * withSlack 为 true 时附带安全余量，防止副本 Text 因测量误差裁掉末字。
+   * 注意：MeasureUtils.measureText 返回 px，此处换算为 vp；容器 onAreaChange 的 Area 本就是 vp，不要换算。
+   */
+  private measureTextWidthVp(size: number, withSlack: boolean): number {
+    if (this.dmText.length === 0) {
+      return 0;
+    }
+    let widthPx: number = 0;
+    try {
+      widthPx = Math.max(this.measureTextPx(size, this.textFontFamily()),
+        this.measureTextPx(size, 'monospace'));
+    } catch (err) {
+      // 测量异常时按每字一个字号估算（中文近似上界），保证不截断
+      widthPx = this.getUIContext().vp2px(this.dmText.length * size);
+    }
+    let widthVp: number = this.getUIContext().px2vp(widthPx);
+    if (withSlack) {
+      widthVp += Math.max(TEXT_WIDTH_SLACK_MIN, size * TEXT_WIDTH_SLACK_RATIO);
+    }
+    return Math.ceil(widthVp);
   }
 
   /**
    * 横屏满屏：让字高接近屏幕高度的固定比例（静止 60%、滚动 50%），
    * 用户设定字号作为下限，只放大不缩小，避免精心调好的小字被改小。
+   * 静止模式无法靠滚动展示全文，文本宽于容器时按测量宽度等比缩小字号，保证全文可见。
    */
   private updateEffectiveFontSize(): void {
-    if (!this.dmAutoFit || this.containerHeightVp <= 0) {
-      this.effectiveFontSizeVp = this.dmFontSize;
-      return;
+    let size: number = this.dmFontSize;
+    if (this.dmAutoFit && this.containerHeightVp > 0) {
+      const ratio: number = this.dmDirection === DIR_STATIC ? 0.6 : 0.5;
+      const fitSize: number = Math.floor(this.containerHeightVp * ratio);
+      size = Math.max(size, Math.min(300, Math.max(16, fitSize)));
     }
-    const ratio: number = this.dmDirection === DIR_STATIC ? 0.6 : 0.5;
-    const fitSize: number = Math.floor(this.containerHeightVp * ratio);
-    this.effectiveFontSizeVp = Math.max(this.dmFontSize, Math.min(300, Math.max(16, fitSize)));
+    if (this.dmDirection === DIR_STATIC && this.containerWidthVp > 0) {
+      const available: number = Math.max(16, this.containerWidthVp - STATIC_PADDING * 2);
+      const measured: number = this.measureTextWidthVp(size, true);
+      if (measured > available) {
+        size = Math.floor(size * available / measured);
+        // 字号取整与字距误差可能残留，再收敛一次
+        const retry: number = this.measureTextWidthVp(Math.max(16, size), true);
+        if (retry > available) {
+          size = Math.floor(size * available / retry);
+        }
+      }
+    }
+    this.effectiveFontSizeVp = Math.max(16, Math.min(300, size));
+  }
+
+  /** 统一重算实际字号、整句文本宽度与循环带 */
+  private recalculateLayout(): void {
+    this.updateEffectiveFontSize();
+    this.textWidthVp = this.measureTextWidthVp(this.effectiveFontSizeVp, true);
+    this.initLoop();
   }
 
   aboutToAppear(): void {
-    this.updateEffectiveFontSize();
+    this.recalculateLayout();
     this.timerId = setInterval(() => {
       this.tickCount++;
       // 彩虹模式：色相持续轮换
@@ -300,17 +366,12 @@ export struct DanmakuView {
               .fontWeight(this.dmFontWeight)
               .fontStyle(this.textFontStyle())
               .fontFamily(this.textFontFamily())
+              // 显式设置整句宽度且不收缩，避免受容器宽度约束和 maxLines(1) 截断成单字
+              .width(this.textWidthVp)
+              .flexShrink(0)
               .maxLines(1)
               .opacity(this.blinkAlpha)
               .textShadow(this.buildTextShadow())
-              .onAreaChange((oldArea: Area, newArea: Area) => {
-                // Area 单位为 vp，直接测量文字宽度，变化时重建循环带
-                const widthVp: number = Number(newArea.width);
-                if (widthVp > 0 && widthVp !== this.textWidthVp) {
-                  this.textWidthVp = widthVp;
-                  this.initLoop();
-                }
-              })
           }, (idx: number) => idx.toString())
         }
         .translate({ x: this.scrollOffsetX })
@@ -323,16 +384,20 @@ export struct DanmakuView {
     .clip(true)
     .scale({ x: this.dmMirror ? -1 : 1, y: 1 })
     .onAreaChange((oldArea: Area, newArea: Area) => {
-      // Area 单位为 vp，直接测量容器尺寸，变化时重建循环带（如横竖屏切换）
+      // Area 单位为 vp，直接测量容器尺寸，变化时重算字号/文本宽度/循环带（如横竖屏切换）
       const widthVp: number = Number(newArea.width);
       const heightVp: number = Number(newArea.height);
+      let changed: boolean = false;
       if (heightVp > 0 && heightVp !== this.containerHeightVp) {
         this.containerHeightVp = heightVp;
-        this.updateEffectiveFontSize();
+        changed = true;
       }
       if (widthVp > 0 && widthVp !== this.containerWidthVp) {
         this.containerWidthVp = widthVp;
-        this.initLoop();
+        changed = true;
+      }
+      if (changed) {
+        this.recalculateLayout();
       }
     })
   }

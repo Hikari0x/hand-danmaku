@@ -57,8 +57,8 @@ export class DanmakuRepository {
     return cfg;
   }
 
-  /** 保存配置并落盘，成功返回 true */
-  save(cfg: DanmakuSettings): boolean {
+  /** 更新缓存并异步落盘，成功返回 true */
+  async save(cfg: DanmakuSettings): Promise<boolean> {
     if (this.store === null) {
       return false;
     }
@@ -75,7 +75,7 @@ export class DanmakuRepository {
       this.store.putSync(DanmakuRepository.KEY_LANDSCAPE, cfg.landscapeOn);
       this.store.putSync(DanmakuRepository.KEY_AUTO_FIT, cfg.autoFitOn);
       this.store.putSync(DanmakuRepository.KEY_MIRROR, cfg.mirrorOn);
-      this.store.flushSync();
+      await this.store.flush();
       return true;
     } catch (err) {
       Logger.warn(LOG_TAG, `save settings failed: ${JSON.stringify(err)}`);
